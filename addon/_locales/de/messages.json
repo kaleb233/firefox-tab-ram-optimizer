@@ -304,6 +304,18 @@
   "timeoutCustom": {
     "message": "Eigener Wert …"
   },
+  "timeoutCustomLabel": {
+    "message": "Eigene Zeit bis zum Entladen"
+  },
+  "timeoutUnitLabel": {
+    "message": "Einheit"
+  },
+  "unitMinutesLong": {
+    "message": "Minuten"
+  },
+  "unitHoursLong": {
+    "message": "Stunden"
+  },
   "unitMinutes": {
     "message": "Min."
   },

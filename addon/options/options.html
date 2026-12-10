@@ -46,8 +46,11 @@
             <p class="hint" data-i18n="unloadAfterHint"></p>
           </div>
           <div class="inline">
-            <input id="timeout-custom" class="field" type="number" min="1" max="10080" data-setting="timeoutMin" data-i18n-aria-label="siteMinutesLabel" hidden>
-            <span id="timeout-unit" class="unit" data-i18n="unitMinutes" hidden></span>
+            <input id="timeout-custom" class="field" type="number" min="1" max="10080" step="1" data-i18n-aria-label="timeoutCustomLabel" hidden>
+            <select id="timeout-unit" class="field" data-i18n-aria-label="timeoutUnitLabel" hidden>
+              <option value="min" data-i18n="unitMinutesLong"></option>
+              <option value="h" data-i18n="unitHoursLong"></option>
+            </select>
             <select id="timeout-preset" class="field"></select>
           </div>
         </div>

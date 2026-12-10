@@ -95,7 +95,14 @@ try {
   await waitFor(async () => (await settingsNow()).timeoutMin === 60, 'timeoutMin = 60');
   check('Zeitlimit „1 Std.“ gespeichert', true);
   await setValue('#timeout-preset', 'custom', ['change']);
-  check('„Eigener Wert“ zeigt das Zahlenfeld', await dom(`return !document.getElementById('timeout-custom').hidden`));
+  check('„Eigener Wert“ zeigt Zahlenfeld und Einheit',
+    await dom(`return !document.getElementById('timeout-custom').hidden && !document.getElementById('timeout-unit').hidden`));
+  check('Volle Stunden werden in Stunden angezeigt (60 Min. → 1 Std.)',
+    (await dom(`return document.getElementById('timeout-unit').value + ':' + document.getElementById('timeout-custom').value`)) === 'h:1');
+  await setValue('#timeout-unit', 'min', ['change']);
+  await sleep(300);
+  check('Einheit wechseln rechnet nur die Anzeige um und speichert nichts',
+    (await dom(`return document.getElementById('timeout-custom').value`)) === '60' && (await settingsNow()).timeoutMin === 60);
   await setValue('#timeout-custom', '', ['input']);
   await sleep(500);
   check('Leeres Zahlenfeld wird nicht gespeichert', (await settingsNow()).timeoutMin === 60);
@@ -108,6 +115,20 @@ try {
   await setValue('#timeout-custom', '45', ['input', 'change']);
   await waitFor(async () => (await settingsNow()).timeoutMin === 45, 'timeoutMin = 45');
   check('Eigener Wert 45 Minuten beim Verlassen des Feldes gespeichert', true);
+  await setValue('#timeout-unit', 'h', ['change']);
+  await sleep(300);
+  check('In Stunden: 45 Min. erscheinen als 0,75 Std., Einstellung unverändert',
+    (await dom(`return document.getElementById('timeout-custom').value`)) === '0.75' && (await settingsNow()).timeoutMin === 45);
+  await setValue('#timeout-custom', '3', ['input', 'change']);
+  await waitFor(async () => (await settingsNow()).timeoutMin === 180, 'timeoutMin = 180');
+  check('Eigener Wert 3 Stunden = 180 Minuten gespeichert', true);
+  await setValue('#timeout-custom', '1.5', ['input', 'change']);
+  await waitFor(async () => (await settingsNow()).timeoutMin === 90, 'timeoutMin = 90');
+  check('Halbe Stunden möglich: 1,5 Std. = 90 Min.', true);
+  await setValue('#timeout-custom', '500', ['input', 'change']);
+  await waitFor(async () => (await settingsNow()).timeoutMin === 10080, 'auf 168 Std. geklemmt');
+  check('Zu großer Wert in Stunden wird auf 168 Std. (7 Tage) geklemmt',
+    (await dom(`return document.getElementById('timeout-custom').value`)) === '168');
   await setValue('#timeout-preset', '0', ['change']);
   await waitFor(async () => (await settingsNow()).timeoutMin === 0, 'timeoutMin = 0');
   check('„Nie automatisch“ speichert 0', true);

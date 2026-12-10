@@ -8,12 +8,14 @@ import { applyAccent, el, icon, send } from '../shared/page.js';
 const byId = (id) => document.getElementById(id);
 const ALL_URLS = { origins: ['<all_urls>'] };
 const TIMEOUT_PRESETS = [5, 15, 30, 60, 120, 240];
+const UNIT_FACTOR = { min: 1, h: 60 }; // Minuten je Einheit beim eigenen Wert
 const PRESET_COLORS = ['#1a7f37', '#0061e0', '#c2410c', '#7542e5'];
 
 let settings;
 let hostAccess = false;
 let groupPermission = false;
 let customTimeout = false; // Nutzer hat "Eigener Wert" gewählt (auch wenn der Wert zufällig ein Standardwert ist)
+let timeoutUnit = null; // 'min' | 'h' beim eigenen Wert: beim ersten Anzeigen aus dem Wert abgeleitet, danach bleibt die Wahl
 let renderedRules = '';
 
 // --- Speichern -----------------------------------------------------------------------------------
@@ -79,13 +81,30 @@ function render() {
   renderAccess();
 }
 
-function renderTimeout() {
+// force: Zahl auch dann umschreiben, wenn das Feld den Fokus hat (nach einem Wechsel der Einheit).
+function renderTimeout(force = false) {
   const select = byId('timeout-preset');
   const preset = TIMEOUT_PRESETS.includes(settings.timeoutMin) || settings.timeoutMin === 0;
   const custom = customTimeout || !preset;
   select.value = custom ? 'custom' : String(settings.timeoutMin);
-  byId('timeout-custom').hidden = !custom;
-  byId('timeout-unit').hidden = !custom;
+  const input = byId('timeout-custom');
+  const unit = byId('timeout-unit');
+  input.hidden = !custom;
+  unit.hidden = !custom;
+  if (!custom) return;
+  if (!timeoutUnit) timeoutUnit = settings.timeoutMin >= 60 && settings.timeoutMin % 60 === 0 ? 'h' : 'min';
+  unit.value = timeoutUnit;
+  const hours = timeoutUnit === 'h';
+  input.min = hours ? '0.1' : String(MIN_TIMEOUT_MIN);
+  input.max = String(MAX_TIMEOUT_MIN / UNIT_FACTOR[timeoutUnit]);
+  input.step = hours ? 'any' : '1';
+  if (force || document.activeElement !== input) input.value = timeoutAmount(settings.timeoutMin, timeoutUnit);
+}
+
+// Gespeicherte Minuten in der gewählten Einheit, z. B. 90 → "1.5" (Stunden); 0 ("nie") → leer.
+function timeoutAmount(minutes, unit) {
+  if (!minutes) return '';
+  return String(Math.round((minutes / UNIT_FACTOR[unit]) * 100) / 100);
 }
 
 function renderAccess() {
@@ -271,6 +290,27 @@ function bindSettings() {
     }
     customTimeout = false;
     save({ timeoutMin: Number(select.value) });
+  });
+
+  // Eigener Wert in Minuten oder Stunden; gespeichert wird in Minuten, erst beim Verlassen des Feldes / Enter.
+  const customInput = byId('timeout-custom');
+  customInput.addEventListener('change', () => {
+    const raw = customInput.value.trim().replace(',', '.');
+    const amount = raw === '' ? NaN : Number(raw);
+    if (!Number.isFinite(amount)) {
+      customInput.value = timeoutAmount(settings.timeoutMin, timeoutUnit); // leer gelassen: gespeicherten Wert zeigen
+      return;
+    }
+    const minutes = Math.min(MAX_TIMEOUT_MIN, Math.max(MIN_TIMEOUT_MIN, Math.round(amount * UNIT_FACTOR[timeoutUnit])));
+    customInput.value = timeoutAmount(minutes, timeoutUnit);
+    save({ timeoutMin: minutes });
+  });
+  // Einheit wechseln rechnet nur die Anzeige um (3 Std. ↔ 180 Min.) und speichert nichts: sonst würde aus
+  // "3 Stunden" kurz "3 Minuten" und Tabs würden sofort entladen.
+  const unitSelect = byId('timeout-unit');
+  unitSelect.addEventListener('change', () => {
+    timeoutUnit = unitSelect.value;
+    renderTimeout(true);
   });
 
   // Tabgruppe: die Berechtigung wird beim Einschalten angefragt (als erste Anweisung im Klick-Handler).

@@ -304,6 +304,18 @@
   "timeoutCustom": {
     "message": "Custom value …"
   },
+  "timeoutCustomLabel": {
+    "message": "Custom time until unloading"
+  },
+  "timeoutUnitLabel": {
+    "message": "Unit"
+  },
+  "unitMinutesLong": {
+    "message": "minutes"
+  },
+  "unitHoursLong": {
+    "message": "hours"
+  },
   "unitMinutes": {
     "message": "min"
   },
