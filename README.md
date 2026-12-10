@@ -6,10 +6,13 @@ benutzt wurden, lässt wichtige Tabs geladen und markiert sie sichtbar.
 ## Funktionen
 
 **Entladen**
-- Nach einstellbarer Zeit seit der letzten Nutzung (Standard 30 Min., auch „nie automatisch“)
+- Nach einstellbarer Zeit seit der letzten Nutzung (Standard 30 Min., eigener Wert in Minuten oder
+  Stunden bis 7 Tage, auch „nie automatisch“)
 - Nie automatisch entladen: sichtbarer Tab je Fenster (auch in geteilter Ansicht), ladende Tabs und –
   einzeln abschaltbar – Tabs mit ungespeicherten Eingaben, Kamera/Mikrofon/Bildschirmfreigabe, Ton, angepinnte Tabs
 - Seiten-Regeln: „nie entladen“ oder eigenes Zeitlimit, gilt für Domain und Subdomains
+- Sparsam: kein Minutentakt – das Addon wacht nur auf, wenn der nächste Tab fällig wird, eine Pause endet
+  oder Firefox eine relevante Änderung meldet (zur Sicherheit spätestens stündlich)
 
 **Tabs schützen**
 - Klick auf das Schild in der Symbolleiste öffnet die Übersicht mit dem Knopf „Diesen Tab nicht entladen“

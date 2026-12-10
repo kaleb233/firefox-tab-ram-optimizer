@@ -335,3 +335,49 @@ export function restartReminderDue({ sessionStart, lastReminder, now, days }) {
   if (now - sessionStart < days * DAY_MS) return false;
   return !lastReminder || now - lastReminder >= DAY_MS;
 }
+
+// Frühester Zeitpunkt, an dem restartReminderDue wahr wird (null ohne Sitzungsbeginn oder Tage).
+export function nextReminderAt({ sessionStart, lastReminder, days }) {
+  if (!sessionStart || !days) return null;
+  const first = sessionStart + days * DAY_MS;
+  return lastReminder ? Math.max(first, lastReminder + DAY_MS) : first;
+}
+
+// --- Takt: wann der nächste Durchlauf nötig ist --------------------------------------------------
+
+export const TICK_SAFETY_MS = 60 * 60000; // spätestens stündlich nachsehen – falls Firefox ein Ereignis nicht meldet
+export const TICK_MIN_GAP_MS = 60000; // höchstens ein Durchlauf pro Minute (wie früher der feste Takt)
+export const TICK_MARGIN_MS = 1000; // knapp nach dem Fälligkeitszeitpunkt aufwachen, nicht knapp davor
+
+// Statt jede Minute aufzuwachen, plant das Addon den nächsten Durchlauf genau dann, wenn etwas mit der Zeit
+// fällig wird: die Zeit eines ungeschützten geladenen Tabs läuft ab, eine Pause endet, die Höchstzahl ist
+// überschritten (sofort), die Neustart-Erinnerung steht an, oder einer der ersten Durchläufe nach dem Start
+// (startupPending). Was einen Tab sonst entladbar macht – Tab verlassen, Ton aus, Freigabe beendet, Eingaben
+// gespeichert, Schutz aufgehoben, Einstellungen geändert – meldet Firefox als Ereignis; dann wird neu geplant.
+// Ergebnis: Zeitstempel (ms), spätestens now + TICK_SAFETY_MS.
+export function nextTickAt(tabs, ctx, { reminderAt = null, startupPending = false, lastTickAt = 0 } = {}) {
+  const now = ctx.now;
+  const last = Number(lastTickAt) || 0;
+  // War etwas schon beim letzten Durchlauf fällig und ist es immer noch (z. B. Entladen schlug fehl), dann frühestens
+  // eine Minute danach erneut – kein Dauerfeuer. Erst nach dem letzten Durchlauf fällig Gewordenes läuft pünktlich.
+  const at = (dueAt) => (dueAt <= last ? last + TICK_MIN_GAP_MS : Math.max(dueAt, now) + TICK_MARGIN_MS);
+  const due = [];
+  if (startupPending) due.push(now + TICK_MIN_GAP_MS);
+  if (reminderAt) due.push(at(reminderAt));
+  if (ctx.paused) {
+    const until = ctx.pause && !ctx.pause.untilRestart ? Number(ctx.pause.until) || 0 : 0;
+    if (until > now) due.push(until + TICK_MARGIN_MS);
+  } else {
+    for (const tab of tabs) {
+      if (tab.discarded || protectionReason(tab, ctx)) continue;
+      const remaining = remainingMs(tab, ctx);
+      if (Number.isFinite(remaining)) due.push(at(now + remaining));
+    }
+    // Seit wann die Höchstzahl überschritten ist, ist unbekannt: sofort, aber höchstens einmal pro Minute.
+    const { maxLoadedEnabled, maxLoaded } = ctx.settings;
+    if (maxLoadedEnabled && planMaxLoaded(tabs, ctx, maxLoaded).length) due.push(Math.max(now, last + TICK_MIN_GAP_MS));
+  }
+  const latest = now + TICK_SAFETY_MS;
+  const next = due.length ? Math.min(...due) : latest;
+  return Math.min(Math.max(next, now + TICK_MARGIN_MS), latest);
+}

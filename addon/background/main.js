@@ -3,7 +3,7 @@
 
 import * as extras from './extras.js';
 import * as markers from './markers.js';
-import { describeAfterLeaving, describeTab, matchSiteRule, siteDomainForUrl } from './policy.js';
+import { describeAfterLeaving, describeTab, matchSiteRule, nextTickAt, siteDomainForUrl } from './policy.js';
 import { loadSettings, normalizeSettings, SETTINGS_KEY, updateSettings } from './settings.js';
 import * as state from './state.js';
 import { buildContext, discardTabs, syncNoAutoDiscard, tick, unloadOthers } from './unloader.js';
@@ -11,6 +11,7 @@ import * as ui from './ui.js';
 
 const ALARM_TICK = 'tick';
 const STARTUP_REBUILD_TICKS = 3;
+const PLAN_DELAY_MS = 500; // Ereignisse kommen gebündelt (Tab wechseln, laden …): einmal kurz danach planen
 const ALL_URLS = { origins: ['<all_urls>'] };
 
 function logError(error) {
@@ -40,18 +41,38 @@ async function init() {
   const protectedIds = await state.rebuildProtected(tabs);
   await ui.createMenus();
   await ui.applyActionMode(settings);
-  await ensureAlarm();
   const ctx = await buildContext(tabs, settings);
   await syncNoAutoDiscard(tabs, ctx, { force: true });
   await Promise.all(tabs.map((tab) => ui.refreshAction(tab, settings, protectedIds)));
   await ui.refreshBadge(ctx.paused);
   await state.markInitialized();
   await markers.refreshAllMarkers().catch(logError);
+  await scheduleTick().catch(logError);
 }
 
-async function ensureAlarm() {
-  const existing = await browser.alarms.get(ALARM_TICK);
-  if (!existing) browser.alarms.create(ALARM_TICK, { delayInMinutes: 1, periodInMinutes: 1 });
+// --- Takt -------------------------------------------------------------------------------------
+// Kein fester Minutentakt: Firefox weckt das Addon genau dann, wenn etwas fällig wird (siehe nextTickAt).
+// Nach jedem Durchlauf und nach jedem Ereignis, das daran etwas ändern kann, wird neu geplant.
+
+async function scheduleTick() {
+  const [tabs, settings] = await Promise.all([browser.tabs.query({}), loadSettings()]);
+  const [ctx, startupTicks, lastTickAt, reminderAt] = await Promise.all([
+    buildContext(tabs, settings),
+    state.getStartupTicks(),
+    state.getLastTickAt(),
+    extras.nextReminderTime(settings),
+  ]);
+  const when = nextTickAt(tabs, ctx, { reminderAt, startupPending: startupTicks < STARTUP_REBUILD_TICKS, lastTickAt });
+  await browser.alarms.create(ALARM_TICK, { when }); // ersetzt einen schon geplanten Wecker gleichen Namens
+}
+
+let planTimer = 0;
+function planSoon() {
+  clearTimeout(planTimer);
+  planTimer = setTimeout(() => {
+    planTimer = 0;
+    scheduleTick().catch(logError);
+  }, PLAN_DELAY_MS);
 }
 
 async function runTick() {
@@ -64,6 +85,8 @@ async function runTick() {
   const result = await tick();
   await ui.refreshBadge(result.ctx.paused);
   await extras.checkRestartReminder(result.ctx.settings).catch(logError);
+  await state.setLastTickAt(Date.now());
+  await scheduleTick();
   return result.unloaded;
 }
 
@@ -104,6 +127,7 @@ async function setProtect(tabId, on) {
   await syncSingle(tab);
   await ui.refreshAction(tab);
   await markers.refreshMarkers(tab);
+  planSoon();
   return on;
 }
 
@@ -115,7 +139,27 @@ async function toggleProtect(tabId) {
 async function unloadTab(tabId) {
   const tab = await browser.tabs.get(tabId);
   if (tab.active || tab.discarded) return false;
-  return (await discardTabs([tabId])) === 1;
+  const done = (await discardTabs([tabId])) === 1;
+  planSoon();
+  return done;
+}
+
+async function unloadOthersNow(windowId, keepTabId) {
+  const count = await unloadOthers(windowId, keepTabId);
+  planSoon();
+  return count;
+}
+
+async function startPause(options) {
+  await state.setPause(options);
+  await ui.refreshBadge();
+  planSoon(); // nächster Durchlauf erst am Ende der Pause
+}
+
+async function endPause() {
+  await state.clearPause();
+  await ui.refreshBadge();
+  planSoon();
 }
 
 // "Diese Seite nie entladen": Regel für die Domain des Tabs anlegen oder die passende Regel entfernen.
@@ -206,7 +250,10 @@ async function handleMessage(message, sender) {
     if (!sender.tab) return undefined;
     if (message.type === 'dirty') {
       const changed = await state.setDirty(sender.tab.id, sender.frameId || 0, message.dirty === true);
-      if (changed) await syncSingle(sender.tab);
+      if (changed) {
+        await syncSingle(sender.tab);
+        planSoon();
+      }
     } else if (message.type === 'hello' && !sender.frameId) {
       const [settings, ids] = await Promise.all([loadSettings(), state.getProtectedIds()]);
       return markers.contentConfigFor(sender.tab, settings, ids);
@@ -227,14 +274,12 @@ async function handleMessage(message, sender) {
     case 'unloadTab':
       return unloadTab(message.tabId);
     case 'unloadOthers':
-      return unloadOthers(message.windowId, message.keepTabId);
+      return unloadOthersNow(message.windowId, message.keepTabId);
     case 'pause':
-      await state.setPause({ minutes: message.minutes, untilRestart: message.untilRestart === true });
-      await ui.refreshBadge();
+      await startPause({ minutes: message.minutes, untilRestart: message.untilRestart === true });
       return true;
     case 'resume':
-      await state.clearPause();
-      await ui.refreshBadge();
+      await endPause();
       return true;
     case 'siteNever':
       return setSiteNever(message.tabId, message.on === true);
@@ -269,22 +314,19 @@ async function handleMenu(info, tab) {
       break;
     case 'tab-unload-others':
     case 'act-unload-others':
-      if (tab) await unloadOthers(tab.windowId, tab.id);
+      if (tab) await unloadOthersNow(tab.windowId, tab.id);
       break;
     case 'tab-site':
       if (tab) await setSiteNever(tab.id, info.checked === true);
       break;
     case 'act-pause':
-      await state.setPause({ minutes: 60 });
-      await ui.refreshBadge();
+      await startPause({ minutes: 60 });
       break;
     case 'act-pause-restart':
-      await state.setPause({ untilRestart: true });
-      await ui.refreshBadge();
+      await startPause({ untilRestart: true });
       break;
     case 'act-resume':
-      await state.clearPause();
-      await ui.refreshBadge();
+      await endPause();
       break;
     case 'act-options':
       await browser.runtime.openOptionsPage();
@@ -299,7 +341,7 @@ async function handleCommand(command, tab) {
   const target = tab || (await browser.tabs.query({ active: true, currentWindow: true }))[0];
   if (!target) return;
   if (command === 'toggle-protection') await toggleProtect(target.id);
-  else if (command === 'unload-others') await unloadOthers(target.windowId, target.id);
+  else if (command === 'unload-others') await unloadOthersNow(target.windowId, target.id);
 }
 
 async function handleInstalled(details) {
@@ -313,9 +355,12 @@ async function handleTabUpdated(tabId, changeInfo, tab) {
   // Neues Dokument im Tab: alte Eingaben-Meldungen gelten nicht mehr.
   if (changeInfo.status === 'loading' && (await state.clearDirty(tabId))) await syncSingle(tab);
   if (changeInfo.url !== undefined) {
+    await syncSingle(tab); // eine Seiten-Regel "nie entladen" kann mit der Adresse kommen oder gehen
     await ui.refreshAction(tab);
     await markers.refreshMarkers(tab);
   }
+  // Laden fertig, Adresse, Ton, Freigabe oder Anheften geändert: der Tab kann früher oder später fällig werden.
+  planSoon();
 }
 
 async function adoptIfRestored(tabId) {
@@ -324,11 +369,13 @@ async function adoptIfRestored(tabId) {
   await syncSingle(tab);
   await ui.refreshAction(tab);
   await markers.refreshMarkers(tab);
+  planSoon();
   return true;
 }
 
 async function handleTabCreated(tab) {
   await ready();
+  planSoon(); // neuer Tab: bekommt eine eigene Zeit und zählt für die Höchstzahl
   if (await adoptIfRestored(tab.id)) return;
   // Firefox setzt die Session-Werte wiederhergestellter Tabs teils erst kurz nach onCreated.
   setTimeout(() => adoptIfRestored(tab.id).catch(() => {}), 2000);
@@ -354,8 +401,12 @@ async function handleStorageChanged(changes, area) {
     if (unloadChanged) await tick();
     const markerKeys = ['markRing', 'markDot', 'markPrefix', 'markGroup', 'markTheme', 'markFrame', 'markColor'];
     if (rulesChanged || markerKeys.some((key) => before[key] !== settings[key])) await markers.refreshAllMarkers();
+    planSoon(); // Zeitlimit, Regeln, Ausnahmen, Höchstzahl oder Erinnerung können den nächsten Termin verschieben
   }
-  if (changes[state.PAUSE_KEY]) await ui.refreshBadge();
+  if (changes[state.PAUSE_KEY]) {
+    await ui.refreshBadge();
+    planSoon();
+  }
 }
 
 // --- Listener -------------------------------------------------------------------------------
@@ -377,6 +428,7 @@ browser.tabs.onActivated.addListener(({ tabId, previousTabId }) => {
     .then(async () => {
       if (previousTabId !== undefined) await state.setLastLeft(previousTabId, Date.now());
       await markers.onTabActivated(tabId);
+      planSoon(); // der verlassene Tab bekommt jetzt seine Zeit
     })
     .catch(logError);
 });
@@ -391,7 +443,8 @@ browser.tabs.onUpdated.addListener(
   (tabId, changeInfo, tab) => {
     handleTabUpdated(tabId, changeInfo, tab).catch(logError);
   },
-  { properties: ['status', 'url'] },
+  // Nur diese Änderungen wecken das Addon (nicht Titel oder Logo, die sich auf manchen Seiten ständig ändern).
+  { properties: ['status', 'url', 'audible', 'sharingState', 'pinned'] },
 );
 
 browser.tabs.onCreated.addListener((tab) => {
@@ -400,7 +453,10 @@ browser.tabs.onCreated.addListener((tab) => {
 
 browser.tabs.onRemoved.addListener((tabId) => {
   ready()
-    .then(() => state.forgetTab(tabId))
+    .then(async () => {
+      await state.forgetTab(tabId);
+      planSoon();
+    })
     .catch(logError);
 });
 

@@ -2,7 +2,7 @@
 // (Die Höchstzahl geladener Tabs läuft im Entlade-Takt, siehe unloader.js.)
 
 import { t } from '../shared/i18n.js';
-import { idleReloadCandidates, restartReminderDue, uptimeDays } from './policy.js';
+import { idleReloadCandidates, nextReminderAt, restartReminderDue, uptimeDays } from './policy.js';
 import { loadSettings } from './settings.js';
 import * as state from './state.js';
 import { buildContext } from './unloader.js';
@@ -58,6 +58,13 @@ export async function onIdleStateChanged(newState) {
 }
 
 // now: für Tests überschreibbar.
+// Wann die Neustart-Erinnerung frühestens fällig wird (null, wenn ausgeschaltet) – für die Planung des Takts.
+export async function nextReminderTime(settings) {
+  if (!settings.restartReminderEnabled) return null;
+  const [sessionStart, lastReminder] = await Promise.all([state.getSessionStart(), state.getLastReminder()]);
+  return nextReminderAt({ sessionStart, lastReminder, days: settings.restartReminderDays });
+}
+
 export async function checkRestartReminder(settings, now = Date.now()) {
   if (!settings.restartReminderEnabled) return false;
   const [sessionStart, lastReminder] = await Promise.all([state.getSessionStart(), state.getLastReminder()]);

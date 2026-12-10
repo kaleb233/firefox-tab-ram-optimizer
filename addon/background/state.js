@@ -11,6 +11,7 @@ const KEY_LAST_LEFT = 'lastLeft';
 const KEY_PAUSE_RESTART = 'pauseUntilRestart';
 const KEY_INIT = 'initialized';
 const KEY_STARTUP_TICKS = 'startupTicks';
+const KEY_LAST_TICK = 'lastTickAt';
 
 export const PAUSE_KEY = 'pausedUntil'; // storage.local
 
@@ -45,6 +46,19 @@ export function bumpStartupTicks() {
     await sessionSet(KEY_STARTUP_TICKS, count);
     return count;
   });
+}
+
+export function getStartupTicks() {
+  return sessionGet(KEY_STARTUP_TICKS, 0);
+}
+
+// Zeitpunkt des letzten Entlade-Durchlaufs (für den Mindestabstand beim Planen des nächsten).
+export function getLastTickAt() {
+  return sessionGet(KEY_LAST_TICK, 0);
+}
+
+export function setLastTickAt(time) {
+  return sessionSet(KEY_LAST_TICK, time);
 }
 
 // --- Schutz pro Tab -------------------------------------------------------------------------
