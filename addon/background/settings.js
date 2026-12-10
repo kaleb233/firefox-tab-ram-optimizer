@@ -13,7 +13,11 @@ export const DEFAULT_SETTINGS = Object.freeze({
   exceptAudible: true,
   exceptSharing: true,
   exceptDirty: true,
+  // Was schläft ein: 'all' = alle Tabs außer der Ausnahmeliste (siteRules),
+  // 'listed' = nur Tabs von Seiten auf der Einschlussliste (includeRules)
+  sleepMode: 'all',
   siteRules: [],
+  includeRules: [],
   actionClick: 'overview',
   overviewAllWindows: false,
   // Markierung geschützter Tabs
@@ -30,8 +34,10 @@ export const DEFAULT_SETTINGS = Object.freeze({
   idleReloadEnabled: false,
   idleReloadMin: 30,
   idleReloadHours: 12,
-  restartReminderEnabled: true,
+  restartReminderEnabled: false,
   restartReminderDays: 3,
+  restoreScroll: true, // Scrollposition über das Schlafen merken (pagestate.js)
+  restoreVideo: true, // Videostelle über das Schlafen merken, bei YouTube auch per t=… in der Adresse
 });
 
 const BOOLEAN_KEYS = [
@@ -49,6 +55,8 @@ const BOOLEAN_KEYS = [
   'maxLoadedEnabled',
   'idleReloadEnabled',
   'restartReminderEnabled',
+  'restoreScroll',
+  'restoreVideo',
 ];
 
 // Zahlen-Einstellungen: [kleinster Wert, größter Wert]
@@ -64,13 +72,15 @@ function clampInt(value, min, max, fallback) {
   return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
 }
 
-export function normalizeRules(list) {
+// Liste von Domain-Einträgen: je Domain höchstens einer, sortiert; "timeout" trägt ein eigenes Zeitlimit,
+// alles andere wird zum Grundfall der Liste (fallbackMode).
+function normalizeRuleList(list, fallbackMode) {
   if (!Array.isArray(list)) return [];
   const byDomain = new Map();
   for (const raw of list) {
     const domain = normalizeDomain(raw && raw.domain);
     if (!domain) continue;
-    const mode = raw.mode === 'timeout' ? 'timeout' : 'never';
+    const mode = raw.mode === 'timeout' ? 'timeout' : fallbackMode;
     const rule = { domain, mode };
     if (mode === 'timeout') rule.timeoutMin = clampInt(raw.timeoutMin, MIN_TIMEOUT_MIN, MAX_TIMEOUT_MIN, 60);
     byDomain.set(domain, rule);
@@ -78,10 +88,20 @@ export function normalizeRules(list) {
   return [...byDomain.values()].sort((a, b) => a.domain.localeCompare(b.domain));
 }
 
+// Ausnahmeliste (Modus "Alle Tabs"): "never" = immer aktiv halten, "timeout" = eigenes Zeitlimit.
+export function normalizeRules(list) {
+  return normalizeRuleList(list, 'never');
+}
+
+// Einschlussliste (Modus "Nur Einschlussliste"): "default" = Standardzeit, "timeout" = eigenes Zeitlimit.
+export function normalizeIncludeRules(list) {
+  return normalizeRuleList(list, 'default');
+}
+
 // Liefert immer vollständige, gültige Einstellungen – auch aus alten oder kaputten Daten.
 export function normalizeSettings(raw) {
   const src = raw && typeof raw === 'object' ? raw : {};
-  const out = { ...DEFAULT_SETTINGS, siteRules: [] };
+  const out = { ...DEFAULT_SETTINGS, siteRules: [], includeRules: [] };
   out.timeoutMin =
     Number(src.timeoutMin) === 0
       ? 0
@@ -95,7 +115,9 @@ export function normalizeSettings(raw) {
   // Bis Version 1 war "toggle" der Standard; auf Wunsch öffnet der Klick jetzt die Übersicht.
   const fromVersion = Number(src.version) || 0;
   out.actionClick = fromVersion >= 2 && src.actionClick === 'toggle' ? 'toggle' : 'overview';
+  out.sleepMode = src.sleepMode === 'listed' ? 'listed' : 'all';
   out.siteRules = normalizeRules(src.siteRules);
+  out.includeRules = normalizeIncludeRules(src.includeRules);
   out.markColor = /^#[0-9a-f]{6}$/i.test(String(src.markColor ?? '')) ? src.markColor.toLowerCase() : DEFAULT_SETTINGS.markColor;
   return out;
 }

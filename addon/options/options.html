@@ -16,6 +16,7 @@
       <a href="#unload" data-i18n="navUnload"></a>
       <a href="#exceptions" data-i18n="navExceptions"></a>
       <a href="#sites" data-i18n="navSites"></a>
+      <a href="#include" data-i18n="navInclude" hidden></a>
       <a href="#markers" data-i18n="navMarkers"></a>
       <a href="#extras" data-i18n="navExtras"></a>
       <a href="#controls" data-i18n="navControls"></a>
@@ -40,6 +41,11 @@
       <!-- Entladen -->
       <section id="unload" class="card">
         <h2 data-i18n="secUnload"></h2>
+        <fieldset class="setting stacked">
+          <legend data-i18n="sleepModeTitle"></legend>
+          <label class="choice"><input type="radio" name="sleepMode" value="all"><span><strong data-i18n="sleepModeAll"></strong><small class="hint" data-i18n="sleepModeAllDesc"></small></span></label>
+          <label class="choice"><input type="radio" name="sleepMode" value="listed"><span><strong data-i18n="sleepModeListed"></strong><small class="hint" data-i18n="sleepModeListedDesc"></small></span></label>
+        </fieldset>
         <div class="setting">
           <div class="setting-text">
             <label for="timeout-preset" data-i18n="unloadAfter"></label>
@@ -53,6 +59,14 @@
             </select>
             <select id="timeout-preset" class="field"></select>
           </div>
+        </div>
+        <div class="setting">
+          <div class="setting-text"><label for="s-restoreScroll" data-i18n="restoreScrollTitle"></label><p class="hint" data-i18n="restoreScrollDesc"></p></div>
+          <input id="s-restoreScroll" class="switch" type="checkbox" role="switch" data-setting="restoreScroll">
+        </div>
+        <div class="setting">
+          <div class="setting-text"><label for="s-restoreVideo" data-i18n="restoreVideoTitle"></label><p class="hint" data-i18n="restoreVideoDesc"></p></div>
+          <input id="s-restoreVideo" class="switch" type="checkbox" role="switch" data-setting="restoreVideo">
         </div>
       </section>
 
@@ -78,7 +92,7 @@
         </div>
       </section>
 
-      <!-- Seiten-Regeln -->
+      <!-- Ausnahmeliste -->
       <section id="sites" class="card">
         <h2 data-i18n="secSites"></h2>
         <p class="hint lead" data-i18n="sitesDesc"></p>
@@ -97,6 +111,27 @@
           <button class="btn" type="submit"><span data-i18n="siteAdd"></span></button>
         </form>
         <p id="add-error" class="error-text" role="alert" hidden></p>
+      </section>
+
+      <!-- Einschlussliste (Modus "Nur Einschlussliste") -->
+      <section id="include" class="card" hidden>
+        <h2 data-i18n="secInclude"></h2>
+        <p class="hint lead" data-i18n="includeDesc"></p>
+        <ul id="inc-rules" class="rules"></ul>
+        <p id="inc-rules-empty" class="hint empty" data-i18n="includeEmpty" hidden></p>
+        <form id="inc-rule-add" class="rule add" novalidate>
+          <input id="inc-add-domain" class="field domain" type="text" autocomplete="off" spellcheck="false" data-i18n-placeholder="siteDomainPlaceholder" data-i18n-aria-label="siteDomainLabel">
+          <select id="inc-add-mode" class="field mode" data-i18n-aria-label="siteModeLabel">
+            <option value="default" data-i18n="includeModeDefault"></option>
+            <option value="timeout" data-i18n="siteModeTimeout"></option>
+          </select>
+          <span id="inc-add-minutes-wrap" class="inline" hidden>
+            <input id="inc-add-minutes" class="field minutes" type="number" min="1" max="10080" value="60" data-i18n-aria-label="siteMinutesLabel">
+            <span class="unit" data-i18n="unitMinutes"></span>
+          </span>
+          <button class="btn" type="submit"><span data-i18n="siteAdd"></span></button>
+        </form>
+        <p id="inc-add-error" class="error-text" role="alert" hidden></p>
       </section>
 
       <!-- Markierung geschützter Tabs -->

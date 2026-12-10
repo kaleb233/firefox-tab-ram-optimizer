@@ -3,37 +3,37 @@
     "message": "RAM Optimizer"
   },
   "extDescription": {
-    "message": "Unloads tabs you haven't used for a while, keeps the tabs you choose loaded and protects unsaved input."
+    "message": "Puts tabs you have not used for a while to sleep, keeps the tabs you choose active and protects unsaved input."
   },
   "actionTitle": {
-    "message": "Keep this tab loaded"
+    "message": "Keep this tab active"
   },
   "actionTitleProtected": {
-    "message": "This tab stays loaded. Click to allow unloading again."
+    "message": "This tab stays active. Click to let it sleep again."
   },
   "actionTitleSite": {
-    "message": "This site is never unloaded (site rule)."
+    "message": "This site always stays active (exception list)."
   },
   "actionTitleOverview": {
     "message": "Open overview"
   },
   "cmdToggleProtection": {
-    "message": "Keep the current tab loaded (on/off)"
+    "message": "Keep the current tab active (on/off)"
   },
   "cmdUnloadOthers": {
-    "message": "Unload all other tabs in this window"
+    "message": "Put all other tabs in this window to sleep"
   },
   "menuKeepLoaded": {
-    "message": "Keep loaded"
+    "message": "Keep active"
   },
   "menuUnloadNow": {
-    "message": "Unload now"
+    "message": "Put to sleep now"
   },
   "menuUnloadOthers": {
-    "message": "Unload all other tabs"
+    "message": "Put all other tabs to sleep"
   },
   "menuSiteNever": {
-    "message": "Never unload “$DOMAIN$”",
+    "message": "Always keep “$DOMAIN$” active",
     "placeholders": {
       "domain": {
         "content": "$1"
@@ -41,7 +41,7 @@
     }
   },
   "menuSiteNeverGeneric": {
-    "message": "Never unload this site"
+    "message": "Always keep this site active"
   },
   "menuOverview": {
     "message": "Open overview"
@@ -53,7 +53,7 @@
     "message": "Pause until restart"
   },
   "menuResume": {
-    "message": "Resume unloading"
+    "message": "End pause"
   },
   "menuOptions": {
     "message": "Settings"
@@ -92,7 +92,7 @@
     "message": "Time for a Firefox restart"
   },
   "reminderMessage": {
-    "message": "Firefox has been running for $DAYS$ days. A restart frees memory that unloading tabs can't reach. Your tabs come back if “Open previous windows and tabs” is on.",
+    "message": "Firefox has been running for $DAYS$ days. A restart also frees memory that putting tabs to sleep cannot reach. Your tabs come back if “Open previous windows and tabs” is on.",
     "placeholders": {
       "days": {
         "content": "$1"
@@ -100,16 +100,16 @@
     }
   },
   "menuKeepThisTab": {
-    "message": "Keep this tab loaded"
+    "message": "Keep this tab active"
   },
   "sidebarTitle": {
     "message": "RAM Optimizer – tabs"
   },
   "stateUnloaded": {
-    "message": "Unloaded"
+    "message": "Sleeping"
   },
   "stateCountdown": {
-    "message": "Unloads in $TIME$",
+    "message": "Goes to sleep in $TIME$",
     "placeholders": {
       "time": {
         "content": "$1"
@@ -117,7 +117,7 @@
     }
   },
   "stateSoon": {
-    "message": "Unloads shortly"
+    "message": "Goes to sleep shortly"
   },
   "stateNoLimit": {
     "message": "No time limit"
@@ -131,7 +131,7 @@
     }
   },
   "reasonPaused": {
-    "message": "Unloading paused"
+    "message": "Paused"
   },
   "reasonVisible": {
     "message": "Currently visible"
@@ -143,7 +143,10 @@
     "message": "Protected by you"
   },
   "reasonSite": {
-    "message": "Site rule: never unload"
+    "message": "Exception list: always active"
+  },
+  "reasonNotListed": {
+    "message": "Not on the inclusion list"
   },
   "reasonDirty": {
     "message": "Unsaved input"
@@ -158,10 +161,10 @@
     "message": "Pinned"
   },
   "statsLoaded": {
-    "message": "Loaded"
+    "message": "Active"
   },
   "statsUnloaded": {
-    "message": "Unloaded"
+    "message": "Sleeping"
   },
   "statsKept": {
     "message": "Protected"
@@ -175,6 +178,33 @@
   "popupEmpty": {
     "message": "No tabs."
   },
+  "popupEmptyLoaded": {
+    "message": "No active tabs."
+  },
+  "popupEmptyUnloaded": {
+    "message": "No sleeping tabs."
+  },
+  "popupEmptyKept": {
+    "message": "No protected tabs."
+  },
+  "popupEmptyFiltered": {
+    "message": "No tabs match this filter selection."
+  },
+  "filterGroup": {
+    "message": "Filter the list"
+  },
+  "filterLoaded": {
+    "message": "Show only active tabs"
+  },
+  "filterUnloaded": {
+    "message": "Show only sleeping tabs"
+  },
+  "filterKept": {
+    "message": "Show only protected tabs"
+  },
+  "filterOff": {
+    "message": "Show all tabs again"
+  },
   "popupWindowN": {
     "message": "Window $N$",
     "placeholders": {
@@ -184,7 +214,7 @@
     }
   },
   "popupAllowUnload": {
-    "message": "Allow unloading again"
+    "message": "Let it sleep again"
   },
   "popupHostTitle": {
     "message": "Website access is missing"
@@ -196,13 +226,13 @@
     "message": "Allow"
   },
   "popupUnloadOthers": {
-    "message": "Unload other tabs"
+    "message": "Put other tabs to sleep"
   },
   "popupUnloadOthersTitle": {
-    "message": "Unloads all other tabs in this window that are not protected"
+    "message": "Puts all other unprotected tabs in this window to sleep"
   },
   "popupUnloadedCount": {
-    "message": "$COUNT$ unloaded",
+    "message": "$COUNT$ put to sleep",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -210,7 +240,7 @@
     }
   },
   "popupNothingToUnload": {
-    "message": "Nothing to unload"
+    "message": "Nothing to put to sleep"
   },
   "popupLoadError": {
     "message": "The overview couldn't be loaded."
@@ -225,10 +255,10 @@
     "message": "Remove protection"
   },
   "rowUnload": {
-    "message": "Unload now"
+    "message": "Put to sleep now"
   },
   "pauseRunning": {
-    "message": "Unloading is on"
+    "message": "Auto-sleep is on"
   },
   "pausePausedUntil": {
     "message": "Paused until $TIME$",
@@ -254,13 +284,13 @@
     "message": "Access"
   },
   "navUnload": {
-    "message": "Unloading"
+    "message": "Sleep"
   },
   "navExceptions": {
     "message": "Exceptions"
   },
   "navSites": {
-    "message": "Site rules"
+    "message": "Exception list"
   },
   "navMarkers": {
     "message": "Markers"
@@ -290,13 +320,25 @@
     "message": "Allow access"
   },
   "secUnload": {
-    "message": "Unloading"
+    "message": "Sleep"
   },
   "unloadAfter": {
-    "message": "Unload tabs after"
+    "message": "Put tabs to sleep after"
   },
   "unloadAfterHint": {
-    "message": "Measured from when you last used the tab."
+    "message": "Measured from when you last used the tab. Sleeping tabs free their memory, stay in the tab bar and reload when you click them."
+  },
+  "restoreScrollTitle": {
+    "message": "Remember scroll position"
+  },
+  "restoreScrollDesc": {
+    "message": "After waking up you land at the same place on the page – also on pages that load content later and in web apps with their own scroll area."
+  },
+  "restoreVideoTitle": {
+    "message": "Remember video position (e.g. YouTube)"
+  },
+  "restoreVideoDesc": {
+    "message": "Videos continue where you left off after waking up. On YouTube the position is briefly added to the address (t=…)."
   },
   "timeoutNever": {
     "message": "Never automatically"
@@ -305,7 +347,7 @@
     "message": "Custom value …"
   },
   "timeoutCustomLabel": {
-    "message": "Custom time until unloading"
+    "message": "Custom time until sleep"
   },
   "timeoutUnitLabel": {
     "message": "Unit"
@@ -332,40 +374,90 @@
     "message": "Exceptions"
   },
   "exceptionsNote": {
-    "message": "Visible and loading tabs always stay loaded. On top of that:"
+    "message": "Visible and loading tabs always stay active. On top of that:"
   },
   "exceptPinnedTitle": {
     "message": "Pinned tabs"
   },
   "exceptPinnedDesc": {
-    "message": "Pinned tabs are never unloaded."
+    "message": "Pinned tabs are never put to sleep."
   },
   "exceptAudibleTitle": {
     "message": "Tabs playing audio"
   },
   "exceptAudibleDesc": {
-    "message": "Tabs that are playing audio stay loaded."
+    "message": "Tabs that are playing audio stay active."
   },
   "exceptSharingTitle": {
     "message": "Camera, microphone, screen sharing"
   },
   "exceptSharingDesc": {
-    "message": "Tabs that are using the camera, microphone or screen stay loaded."
+    "message": "Tabs that are using the camera, microphone or screen stay active."
   },
   "exceptDirtyTitle": {
     "message": "Unsaved input"
   },
   "exceptDirtyDesc": {
-    "message": "Tabs with edited form fields or text stay loaded. Needs website access."
+    "message": "Tabs with edited form fields or text stay active. Needs website access."
   },
   "secSites": {
-    "message": "Site rules"
+    "message": "Exception list"
   },
   "sitesDesc": {
-    "message": "A domain (and its subdomains) can get its own time limit – or never be unloaded."
+    "message": "A domain (and its subdomains) can get its own time limit – or always stay active."
   },
   "sitesEmpty": {
-    "message": "No rules yet."
+    "message": "No exceptions yet."
+  },
+  "sleepModeTitle": {
+    "message": "What goes to sleep?"
+  },
+  "sleepModeAll": {
+    "message": "All tabs – except the exception list"
+  },
+  "sleepModeAllDesc": {
+    "message": "Every tab goes to sleep after the set time, except sites on the exception list and protected tabs."
+  },
+  "sleepModeListed": {
+    "message": "Only tabs from the inclusion list"
+  },
+  "sleepModeListedDesc": {
+    "message": "Only sites on the inclusion list go to sleep, all other tabs stay active."
+  },
+  "navInclude": {
+    "message": "Inclusion list"
+  },
+  "secInclude": {
+    "message": "Inclusion list"
+  },
+  "includeDesc": {
+    "message": "Only tabs of these sites go to sleep – after the default time or their own time limit, including their subdomains."
+  },
+  "includeEmpty": {
+    "message": "No sites yet – until then no tab goes to sleep on its own."
+  },
+  "includeModeDefault": {
+    "message": "Default time"
+  },
+  "menuSiteInclude": {
+    "message": "Let “$DOMAIN$” go to sleep",
+    "placeholders": {
+      "domain": {
+        "content": "$1"
+      }
+    }
+  },
+  "rowConfirmUnload": {
+    "message": "Not on the inclusion list – put to sleep anyway?"
+  },
+  "confirmUnload": {
+    "message": "Put to sleep"
+  },
+  "confirmCancel": {
+    "message": "Cancel"
+  },
+  "popupUnloadOthersTitleListed": {
+    "message": "Puts all other unprotected tabs from the inclusion list to sleep"
   },
   "siteDomainPlaceholder": {
     "message": "example.com"
@@ -374,10 +466,10 @@
     "message": "Domain"
   },
   "siteModeLabel": {
-    "message": "Rule"
+    "message": "Behavior"
   },
   "siteModeNever": {
-    "message": "Never unload"
+    "message": "Always keep active"
   },
   "siteModeTimeout": {
     "message": "Own time limit"
@@ -386,10 +478,10 @@
     "message": "Minutes"
   },
   "siteAdd": {
-    "message": "Add rule"
+    "message": "Add"
   },
   "siteDelete": {
-    "message": "Delete rule"
+    "message": "Delete entry"
   },
   "siteInvalid": {
     "message": "Please enter a valid domain, e.g. example.com."
@@ -398,7 +490,7 @@
     "message": "Marking protected tabs"
   },
   "markersDesc": {
-    "message": "Protected tabs are those you protected by hand or that a “never unload” site rule matches. Here is how you spot them – the markers can be combined."
+    "message": "Protected tabs are those you protected by hand or that are on the exception list as “always keep active”. Here is how you spot them – the markers can be combined."
   },
   "markRingTitle": {
     "message": "Ring around the tab icon"
@@ -479,10 +571,10 @@
     "message": "Extras"
   },
   "extrasMaxLoadedTitle": {
-    "message": "Maximum number of loaded tabs"
+    "message": "Maximum number of active tabs"
   },
   "extrasMaxLoadedDesc": {
-    "message": "When the number is exceeded, the background tabs unused the longest are unloaded."
+    "message": "When the number is exceeded, the background tabs unused the longest are put to sleep."
   },
   "extrasMaxLoadedLabel": {
     "message": "At most"
@@ -503,7 +595,7 @@
     "message": "Restart reminder"
   },
   "extrasReminderDesc": {
-    "message": "Reminds you to restart Firefox after a few days – this frees memory that unloading tabs cannot reach."
+    "message": "Reminds you to restart Firefox after a few days – this also frees memory that putting tabs to sleep cannot reach."
   },
   "extrasReminderAfter": {
     "message": "Remind after"
@@ -515,7 +607,7 @@
     "message": "Clicking the shield icon"
   },
   "controlsClickOverviewDesc": {
-    "message": "Shows all tabs with their state and offers protection, pause and unloading."
+    "message": "Shows all tabs with their state; there you can protect tabs, put them to sleep and pause."
   },
   "controlsClickToggle": {
     "message": "Protect the tab right away"
@@ -539,7 +631,7 @@
     "message": "To change: about:addons → gear icon → “Manage Extension Shortcuts”."
   },
   "sidebarSummary": {
-    "message": "$LOADED$ loaded · $UNLOADED$ unloaded · $KEPT$ protected",
+    "message": "$LOADED$ active · $UNLOADED$ sleeping · $KEPT$ protected",
     "placeholders": {
       "loaded": {
         "content": "$1"

@@ -137,3 +137,11 @@ describe('nextReminderAt', () => {
     assert.equal(nextReminderAt({ sessionStart: NOW, lastReminder: 0, days: 0 }), null);
   });
 });
+
+describe('nextTickAt in mode "only the inclusion list"', () => {
+  it('plans only for tabs on the list', () => {
+    const tabs = [tab(1, { lastAccessed: NOW - 25 * MIN }), tab(2, { lastAccessed: NOW - 10 * MIN })];
+    const c = ctx({ settings: { sleepMode: 'listed', includeRules: [{ domain: 'site2.example.com', mode: 'default' }] } });
+    assert.equal(nextTickAt(tabs, c, { lastTickAt: LONG_AGO }), NOW + 20 * MIN + TICK_MARGIN_MS);
+  });
+});

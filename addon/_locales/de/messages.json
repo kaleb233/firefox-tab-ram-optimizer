@@ -3,37 +3,37 @@
     "message": "RAM Optimizer"
   },
   "extDescription": {
-    "message": "Entlädt Tabs, die du eine Weile nicht benutzt hast, lässt die von dir gewählten Tabs geladen und schützt ungespeicherte Eingaben."
+    "message": "Legt Tabs schlafen, die du eine Weile nicht benutzt hast, hält die von dir gewählten Tabs aktiv und schützt ungespeicherte Eingaben."
   },
   "actionTitle": {
-    "message": "Diesen Tab nicht entladen"
+    "message": "Diesen Tab aktiv halten"
   },
   "actionTitleProtected": {
-    "message": "Dieser Tab bleibt geladen. Klicken, um das Entladen wieder zu erlauben."
+    "message": "Dieser Tab bleibt aktiv. Klicken, um ihn wieder schlafen zu lassen."
   },
   "actionTitleSite": {
-    "message": "Diese Seite wird nie entladen (Seiten-Regel)."
+    "message": "Diese Seite bleibt immer aktiv (Ausnahmeliste)."
   },
   "actionTitleOverview": {
     "message": "Übersicht öffnen"
   },
   "cmdToggleProtection": {
-    "message": "Aktuellen Tab nicht entladen (an/aus)"
+    "message": "Aktuellen Tab aktiv halten (an/aus)"
   },
   "cmdUnloadOthers": {
-    "message": "Alle anderen Tabs im Fenster entladen"
+    "message": "Alle anderen Tabs im Fenster schlafen legen"
   },
   "menuKeepLoaded": {
-    "message": "Nicht entladen"
+    "message": "Aktiv halten"
   },
   "menuUnloadNow": {
-    "message": "Jetzt entladen"
+    "message": "Jetzt schlafen legen"
   },
   "menuUnloadOthers": {
-    "message": "Alle anderen Tabs entladen"
+    "message": "Alle anderen Tabs schlafen legen"
   },
   "menuSiteNever": {
-    "message": "„$DOMAIN$“ nie entladen",
+    "message": "„$DOMAIN$“ immer aktiv halten",
     "placeholders": {
       "domain": {
         "content": "$1"
@@ -41,7 +41,7 @@
     }
   },
   "menuSiteNeverGeneric": {
-    "message": "Diese Seite nie entladen"
+    "message": "Diese Seite immer aktiv halten"
   },
   "menuOverview": {
     "message": "Übersicht öffnen"
@@ -53,7 +53,7 @@
     "message": "Bis zum Neustart pausieren"
   },
   "menuResume": {
-    "message": "Entladen fortsetzen"
+    "message": "Pause beenden"
   },
   "menuOptions": {
     "message": "Einstellungen"
@@ -92,7 +92,7 @@
     "message": "Zeit für einen Neustart von Firefox"
   },
   "reminderMessage": {
-    "message": "Firefox läuft seit $DAYS$ Tagen. Ein Neustart gibt Speicher frei, den das Entladen nicht erreicht. Deine Tabs kommen wieder, wenn „Vorherige Fenster und Tabs öffnen“ eingeschaltet ist.",
+    "message": "Firefox läuft seit $DAYS$ Tagen. Ein Neustart gibt auch Speicher frei, den das Schlafenlegen von Tabs nicht erreicht. Deine Tabs kommen wieder, wenn „Vorherige Fenster und Tabs öffnen“ eingeschaltet ist.",
     "placeholders": {
       "days": {
         "content": "$1"
@@ -100,16 +100,16 @@
     }
   },
   "menuKeepThisTab": {
-    "message": "Diesen Tab nicht entladen"
+    "message": "Diesen Tab aktiv halten"
   },
   "sidebarTitle": {
     "message": "RAM Optimizer – Tabs"
   },
   "stateUnloaded": {
-    "message": "Entladen"
+    "message": "Schläft"
   },
   "stateCountdown": {
-    "message": "Wird in $TIME$ entladen",
+    "message": "Schläft in $TIME$ ein",
     "placeholders": {
       "time": {
         "content": "$1"
@@ -117,7 +117,7 @@
     }
   },
   "stateSoon": {
-    "message": "Wird gleich entladen"
+    "message": "Schläft gleich ein"
   },
   "stateNoLimit": {
     "message": "Kein Zeitlimit"
@@ -131,7 +131,7 @@
     }
   },
   "reasonPaused": {
-    "message": "Entladen pausiert"
+    "message": "Pausiert"
   },
   "reasonVisible": {
     "message": "Wird gerade angezeigt"
@@ -143,7 +143,10 @@
     "message": "Von dir geschützt"
   },
   "reasonSite": {
-    "message": "Seiten-Regel: nie entladen"
+    "message": "Ausnahmeliste: immer aktiv"
+  },
+  "reasonNotListed": {
+    "message": "Nicht auf der Einschlussliste"
   },
   "reasonDirty": {
     "message": "Ungespeicherte Eingaben"
@@ -158,10 +161,10 @@
     "message": "Angepinnt"
   },
   "statsLoaded": {
-    "message": "Geladen"
+    "message": "Aktiv"
   },
   "statsUnloaded": {
-    "message": "Entladen"
+    "message": "Schlafend"
   },
   "statsKept": {
     "message": "Geschützt"
@@ -175,6 +178,33 @@
   "popupEmpty": {
     "message": "Keine Tabs."
   },
+  "popupEmptyLoaded": {
+    "message": "Keine aktiven Tabs."
+  },
+  "popupEmptyUnloaded": {
+    "message": "Keine schlafenden Tabs."
+  },
+  "popupEmptyKept": {
+    "message": "Keine geschützten Tabs."
+  },
+  "popupEmptyFiltered": {
+    "message": "Keine Tabs mit dieser Filterauswahl."
+  },
+  "filterGroup": {
+    "message": "Liste filtern"
+  },
+  "filterLoaded": {
+    "message": "Nur aktive Tabs zeigen"
+  },
+  "filterUnloaded": {
+    "message": "Nur schlafende Tabs zeigen"
+  },
+  "filterKept": {
+    "message": "Nur geschützte Tabs zeigen"
+  },
+  "filterOff": {
+    "message": "Wieder alle Tabs zeigen"
+  },
   "popupWindowN": {
     "message": "Fenster $N$",
     "placeholders": {
@@ -184,7 +214,7 @@
     }
   },
   "popupAllowUnload": {
-    "message": "Entladen wieder erlauben"
+    "message": "Wieder schlafen lassen"
   },
   "popupHostTitle": {
     "message": "Zugriff auf Webseiten fehlt"
@@ -196,13 +226,13 @@
     "message": "Erlauben"
   },
   "popupUnloadOthers": {
-    "message": "Andere Tabs entladen"
+    "message": "Andere Tabs schlafen legen"
   },
   "popupUnloadOthersTitle": {
-    "message": "Entlädt alle anderen Tabs in diesem Fenster, die nicht geschützt sind"
+    "message": "Legt alle anderen Tabs in diesem Fenster schlafen, die nicht geschützt sind"
   },
   "popupUnloadedCount": {
-    "message": "$COUNT$ entladen",
+    "message": "$COUNT$ schlafen gelegt",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -210,7 +240,7 @@
     }
   },
   "popupNothingToUnload": {
-    "message": "Nichts zu entladen"
+    "message": "Nichts schlafen zu legen"
   },
   "popupLoadError": {
     "message": "Die Übersicht konnte nicht geladen werden."
@@ -225,10 +255,10 @@
     "message": "Schutz aufheben"
   },
   "rowUnload": {
-    "message": "Jetzt entladen"
+    "message": "Jetzt schlafen legen"
   },
   "pauseRunning": {
-    "message": "Entladen läuft"
+    "message": "Automatik läuft"
   },
   "pausePausedUntil": {
     "message": "Pausiert bis $TIME$",
@@ -254,13 +284,13 @@
     "message": "Zugriff"
   },
   "navUnload": {
-    "message": "Entladen"
+    "message": "Schlafen legen"
   },
   "navExceptions": {
     "message": "Ausnahmen"
   },
   "navSites": {
-    "message": "Seiten-Regeln"
+    "message": "Ausnahmeliste"
   },
   "navMarkers": {
     "message": "Markierung"
@@ -290,13 +320,25 @@
     "message": "Zugriff erlauben"
   },
   "secUnload": {
-    "message": "Entladen"
+    "message": "Schlafen legen"
   },
   "unloadAfter": {
-    "message": "Tabs entladen nach"
+    "message": "Tabs schlafen legen nach"
   },
   "unloadAfterHint": {
-    "message": "Gemessen ab der letzten Nutzung des Tabs."
+    "message": "Gemessen ab der letzten Nutzung. Schlafende Tabs geben ihren Arbeitsspeicher frei, bleiben in der Tableiste und laden beim Anklicken neu."
+  },
+  "restoreScrollTitle": {
+    "message": "Scrollposition merken"
+  },
+  "restoreScrollDesc": {
+    "message": "Nach dem Aufwachen landest du wieder an derselben Stelle der Seite – auch bei Seiten, die Inhalte nachladen, und in Web-Apps mit eigenem Scrollbereich."
+  },
+  "restoreVideoTitle": {
+    "message": "Videostelle merken (z. B. YouTube)"
+  },
+  "restoreVideoDesc": {
+    "message": "Videos laufen nach dem Aufwachen dort weiter, wo du warst. Bei YouTube steht die Stelle dafür kurz als t=… in der Adresse."
   },
   "timeoutNever": {
     "message": "Nie automatisch"
@@ -305,7 +347,7 @@
     "message": "Eigener Wert …"
   },
   "timeoutCustomLabel": {
-    "message": "Eigene Zeit bis zum Entladen"
+    "message": "Eigene Zeit bis zum Schlafenlegen"
   },
   "timeoutUnitLabel": {
     "message": "Einheit"
@@ -332,40 +374,90 @@
     "message": "Ausnahmen"
   },
   "exceptionsNote": {
-    "message": "Sichtbare und ladende Tabs bleiben immer geladen. Dazu kommen diese Ausnahmen:"
+    "message": "Sichtbare und ladende Tabs bleiben immer aktiv. Dazu kommen diese Ausnahmen:"
   },
   "exceptPinnedTitle": {
     "message": "Angepinnte Tabs"
   },
   "exceptPinnedDesc": {
-    "message": "Angepinnte Tabs werden nie entladen."
+    "message": "Angepinnte Tabs werden nie schlafen gelegt."
   },
   "exceptAudibleTitle": {
     "message": "Tabs mit Ton"
   },
   "exceptAudibleDesc": {
-    "message": "Tabs, die gerade Ton abspielen, bleiben geladen."
+    "message": "Tabs, die gerade Ton abspielen, bleiben aktiv."
   },
   "exceptSharingTitle": {
     "message": "Kamera, Mikrofon, Bildschirmfreigabe"
   },
   "exceptSharingDesc": {
-    "message": "Tabs, die gerade Kamera, Mikrofon oder den Bildschirm nutzen, bleiben geladen."
+    "message": "Tabs, die gerade Kamera, Mikrofon oder den Bildschirm nutzen, bleiben aktiv."
   },
   "exceptDirtyTitle": {
     "message": "Ungespeicherte Eingaben"
   },
   "exceptDirtyDesc": {
-    "message": "Tabs mit geänderten Formularfeldern oder Texten bleiben geladen. Braucht den Zugriff auf Webseiten."
+    "message": "Tabs mit geänderten Formularfeldern oder Texten bleiben aktiv. Braucht den Zugriff auf Webseiten."
   },
   "secSites": {
-    "message": "Seiten-Regeln"
+    "message": "Ausnahmeliste"
   },
   "sitesDesc": {
-    "message": "Für eine Domain (und ihre Subdomains) gilt ein eigenes Zeitlimit – oder sie wird nie entladen."
+    "message": "Für eine Domain (und ihre Subdomains) gilt ein eigenes Zeitlimit – oder sie bleibt immer aktiv."
   },
   "sitesEmpty": {
-    "message": "Noch keine Regeln."
+    "message": "Noch keine Ausnahmen."
+  },
+  "sleepModeTitle": {
+    "message": "Was schläft ein?"
+  },
+  "sleepModeAll": {
+    "message": "Alle Tabs – außer der Ausnahmeliste"
+  },
+  "sleepModeAllDesc": {
+    "message": "Jeder Tab schläft nach der eingestellten Zeit ein, außer Seiten auf der Ausnahmeliste und geschützte Tabs."
+  },
+  "sleepModeListed": {
+    "message": "Nur Tabs von der Einschlussliste"
+  },
+  "sleepModeListedDesc": {
+    "message": "Nur Seiten auf der Einschlussliste schlafen ein, alle anderen Tabs bleiben aktiv."
+  },
+  "navInclude": {
+    "message": "Einschlussliste"
+  },
+  "secInclude": {
+    "message": "Einschlussliste"
+  },
+  "includeDesc": {
+    "message": "Nur Tabs dieser Seiten schlafen ein – nach der Standardzeit oder einem eigenen Zeitlimit, jeweils mit ihren Subdomains."
+  },
+  "includeEmpty": {
+    "message": "Noch keine Seiten – bis dahin schläft kein Tab von selbst ein."
+  },
+  "includeModeDefault": {
+    "message": "Standardzeit"
+  },
+  "menuSiteInclude": {
+    "message": "„$DOMAIN$“ schlafen legen lassen",
+    "placeholders": {
+      "domain": {
+        "content": "$1"
+      }
+    }
+  },
+  "rowConfirmUnload": {
+    "message": "Nicht auf der Einschlussliste – trotzdem schlafen legen?"
+  },
+  "confirmUnload": {
+    "message": "Schlafen legen"
+  },
+  "confirmCancel": {
+    "message": "Abbrechen"
+  },
+  "popupUnloadOthersTitleListed": {
+    "message": "Legt alle anderen Tabs von der Einschlussliste schlafen, die nicht geschützt sind"
   },
   "siteDomainPlaceholder": {
     "message": "beispiel.de"
@@ -374,10 +466,10 @@
     "message": "Domain"
   },
   "siteModeLabel": {
-    "message": "Regel"
+    "message": "Verhalten"
   },
   "siteModeNever": {
-    "message": "Nie entladen"
+    "message": "Immer aktiv halten"
   },
   "siteModeTimeout": {
     "message": "Eigenes Zeitlimit"
@@ -386,10 +478,10 @@
     "message": "Minuten"
   },
   "siteAdd": {
-    "message": "Regel hinzufügen"
+    "message": "Hinzufügen"
   },
   "siteDelete": {
-    "message": "Regel löschen"
+    "message": "Eintrag löschen"
   },
   "siteInvalid": {
     "message": "Bitte eine gültige Domain eingeben, z. B. beispiel.de."
@@ -398,7 +490,7 @@
     "message": "Markierung geschützter Tabs"
   },
   "markersDesc": {
-    "message": "Geschützt sind Tabs, die du von Hand geschützt hast oder die eine Seiten-Regel „nie entladen“ trifft. So erkennst du sie – die Markierungen lassen sich kombinieren."
+    "message": "Geschützt sind Tabs, die du von Hand geschützt hast oder die auf der Ausnahmeliste „immer aktiv halten“ stehen. So erkennst du sie – die Markierungen lassen sich kombinieren."
   },
   "markRingTitle": {
     "message": "Ring ums Tab-Logo"
@@ -479,10 +571,10 @@
     "message": "Zusatzfunktionen"
   },
   "extrasMaxLoadedTitle": {
-    "message": "Höchstzahl geladener Tabs"
+    "message": "Höchstzahl aktiver Tabs"
   },
   "extrasMaxLoadedDesc": {
-    "message": "Ist die Zahl überschritten, werden die am längsten ungenutzten Hintergrund-Tabs entladen."
+    "message": "Ist die Zahl überschritten, werden die am längsten ungenutzten Hintergrund-Tabs schlafen gelegt."
   },
   "extrasMaxLoadedLabel": {
     "message": "Höchstens"
@@ -503,7 +595,7 @@
     "message": "Neustart-Erinnerung"
   },
   "extrasReminderDesc": {
-    "message": "Erinnert dich nach einigen Tagen Laufzeit an einen Neustart von Firefox – das gibt Speicher frei, den das Entladen nicht erreicht."
+    "message": "Erinnert dich nach einigen Tagen Laufzeit an einen Neustart von Firefox – das gibt auch Speicher frei, den das Schlafenlegen von Tabs nicht erreicht."
   },
   "extrasReminderAfter": {
     "message": "Erinnern nach"
@@ -515,7 +607,7 @@
     "message": "Klick auf das Schild-Symbol"
   },
   "controlsClickOverviewDesc": {
-    "message": "Zeigt alle Tabs mit Zustand und bietet Schutz, Pause und Entladen."
+    "message": "Zeigt alle Tabs mit Zustand; dort kannst du Tabs schützen, schlafen legen und pausieren."
   },
   "controlsClickToggle": {
     "message": "Tab sofort schützen"
@@ -539,7 +631,7 @@
     "message": "Ändern: about:addons → Zahnrad-Symbol → „Tastenkürzel verwalten“."
   },
   "sidebarSummary": {
-    "message": "$LOADED$ geladen · $UNLOADED$ entladen · $KEPT$ geschützt",
+    "message": "$LOADED$ aktiv · $UNLOADED$ schlafend · $KEPT$ geschützt",
     "placeholders": {
       "loaded": {
         "content": "$1"

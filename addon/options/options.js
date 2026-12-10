@@ -16,7 +16,7 @@ let hostAccess = false;
 let groupPermission = false;
 let customTimeout = false; // Nutzer hat "Eigener Wert" gewählt (auch wenn der Wert zufällig ein Standardwert ist)
 let timeoutUnit = null; // 'min' | 'h' beim eigenen Wert: beim ersten Anzeigen aus dem Wert abgeleitet, danach bleibt die Wahl
-let renderedRules = '';
+const renderedLists = {}; // letzte gezeichnete Fassung je Seitenliste
 
 // --- Speichern -----------------------------------------------------------------------------------
 
@@ -74,6 +74,7 @@ function render() {
   }
   byId('group-missing').hidden = !(settings.markGroup && !groupPermission);
   renderTimeout();
+  renderSleepMode();
   renderRules();
   renderColor();
   for (const radio of document.querySelectorAll('input[name=actionClick]')) radio.checked = radio.value === settings.actionClick;
@@ -135,9 +136,33 @@ function frameCss(color) {
   return `.tabbrowser-tab[label^="\\2060"] .tab-background {\n  outline: 1.5px solid ${color} !important;\n  outline-offset: -1.5px !important;\n}`;
 }
 
-// --- Seiten-Regeln --------------------------------------------------------------------------------
+// --- Seitenlisten ---------------------------------------------------------------------------------
+// Zwei Listen mit gleicher Bedienung: die Ausnahmeliste (Modus "Alle Tabs": immer aktiv halten oder eigenes
+// Zeitlimit) und die Einschlussliste (Modus "Nur Einschlussliste": Standardzeit oder eigenes Zeitlimit).
+// Sichtbar ist jeweils die Liste des gewählten Modus; beide bleiben beim Umschalten erhalten.
 
-function ruleRow(rule) {
+const LISTS = [
+  {
+    key: 'siteRules',
+    base: 'never',
+    baseLabel: 'siteModeNever',
+    ids: {
+      list: 'rules', empty: 'rules-empty', form: 'rule-add', domain: 'add-domain',
+      mode: 'add-mode', minutes: 'add-minutes', minutesWrap: 'add-minutes-wrap', error: 'add-error',
+    },
+  },
+  {
+    key: 'includeRules',
+    base: 'default',
+    baseLabel: 'includeModeDefault',
+    ids: {
+      list: 'inc-rules', empty: 'inc-rules-empty', form: 'inc-rule-add', domain: 'inc-add-domain',
+      mode: 'inc-add-mode', minutes: 'inc-add-minutes', minutesWrap: 'inc-add-minutes-wrap', error: 'inc-add-error',
+    },
+  },
+];
+
+function ruleRow(list, rule) {
   const domain = el('input', {
     class: 'field domain', type: 'text', value: rule.domain, autocomplete: 'off', spellcheck: 'false',
     'aria-label': t('siteDomainLabel'), dataset: { role: 'domain' },
@@ -146,7 +171,7 @@ function ruleRow(rule) {
   const mode = el(
     'select',
     { class: 'field mode', 'aria-label': t('siteModeLabel'), dataset: { role: 'mode' } },
-    el('option', { value: 'never', text: t('siteModeNever') }),
+    el('option', { value: list.base, text: t(list.baseLabel) }),
     el('option', { value: 'timeout', text: t('siteModeTimeout') }),
   );
   mode.value = rule.mode;
@@ -163,26 +188,27 @@ function ruleRow(rule) {
     icon('trash'),
   );
   const item = el('li', { class: 'rule', dataset: { domain: rule.domain } }, domain, mode, wrap, remove);
+  const rules = (s) => s[list.key];
 
   domain.addEventListener('change', () => {
     const next = normalizeDomain(domain.value);
     if (!next) {
       domain.setAttribute('aria-invalid', 'true');
-      showRuleError(t('siteInvalid'));
+      showRuleError(list, t('siteInvalid'));
       return;
     }
     domain.removeAttribute('aria-invalid');
-    showRuleError('');
+    showRuleError(list, '');
     change((s) => {
-      const old = s.siteRules.find((r) => r.domain === rule.domain);
-      s.siteRules = s.siteRules.filter((r) => r.domain !== rule.domain);
-      if (old) s.siteRules.push({ ...old, domain: next });
+      const old = rules(s).find((r) => r.domain === rule.domain);
+      s[list.key] = rules(s).filter((r) => r.domain !== rule.domain);
+      if (old) s[list.key].push({ ...old, domain: next });
       return s;
     });
   });
   mode.addEventListener('change', () => {
     change((s) => {
-      const target = s.siteRules.find((r) => r.domain === rule.domain);
+      const target = rules(s).find((r) => r.domain === rule.domain);
       if (!target) return s;
       target.mode = mode.value;
       if (mode.value === 'timeout') target.timeoutMin = target.timeoutMin || 60;
@@ -194,7 +220,7 @@ function ruleRow(rule) {
     minutes,
     (n) => {
       change((s) => {
-        const target = s.siteRules.find((r) => r.domain === rule.domain);
+        const target = rules(s).find((r) => r.domain === rule.domain);
         if (target && target.mode === 'timeout') target.timeoutMin = n;
         return s;
       });
@@ -203,64 +229,81 @@ function ruleRow(rule) {
   );
   remove.addEventListener('click', () => {
     change((s) => {
-      s.siteRules = s.siteRules.filter((r) => r.domain !== rule.domain);
+      s[list.key] = rules(s).filter((r) => r.domain !== rule.domain);
       return s;
     });
   });
   return item;
 }
 
-function showRuleError(text) {
-  const box = byId('add-error');
+function showRuleError(list, text) {
+  const box = byId(list.ids.error);
   box.textContent = text;
   box.hidden = !text;
 }
 
 function renderRules() {
-  const signature = JSON.stringify(settings.siteRules);
-  byId('rules-empty').hidden = settings.siteRules.length > 0;
-  if (signature === renderedRules) return;
-  renderedRules = signature;
-  const list = byId('rules');
-  const active = document.activeElement;
-  const focus = list.contains(active) ? { domain: active.closest('.rule').dataset.domain, role: active.dataset.role } : null;
-  list.replaceChildren(...settings.siteRules.map(ruleRow));
-  if (focus) {
-    const target = [...list.children].find((li) => li.dataset.domain === focus.domain);
-    target?.querySelector(`[data-role="${focus.role}"]`)?.focus();
+  for (const list of LISTS) {
+    const entries = settings[list.key];
+    const signature = JSON.stringify(entries);
+    byId(list.ids.empty).hidden = entries.length > 0;
+    if (signature === renderedLists[list.key]) continue;
+    renderedLists[list.key] = signature;
+    const ul = byId(list.ids.list);
+    const active = document.activeElement;
+    const focus = ul.contains(active) ? { domain: active.closest('.rule').dataset.domain, role: active.dataset.role } : null;
+    ul.replaceChildren(...entries.map((rule) => ruleRow(list, rule)));
+    if (focus) {
+      const target = [...ul.children].find((li) => li.dataset.domain === focus.domain);
+      target?.querySelector(`[data-role="${focus.role}"]`)?.focus();
+    }
   }
 }
 
 function bindAddRule() {
-  const mode = byId('add-mode');
-  const minutes = byId('add-minutes');
-  mode.addEventListener('change', () => {
-    byId('add-minutes-wrap').hidden = mode.value !== 'timeout';
-  });
-  byId('rule-add').addEventListener('submit', (event) => {
-    event.preventDefault();
-    const domain = normalizeDomain(byId('add-domain').value);
-    if (!domain) {
-      byId('add-domain').setAttribute('aria-invalid', 'true');
-      showRuleError(t('siteInvalid'));
-      byId('add-domain').focus();
-      return;
-    }
-    byId('add-domain').removeAttribute('aria-invalid');
-    showRuleError('');
-    const rule = { domain, mode: mode.value };
-    if (mode.value === 'timeout') rule.timeoutMin = Math.min(MAX_TIMEOUT_MIN, Math.max(MIN_TIMEOUT_MIN, readNumber(minutes) ?? 60));
-    change((s) => {
-      s.siteRules = s.siteRules.filter((r) => r.domain !== domain).concat(rule);
-      return s;
-    }).then(() => {
-      byId('add-domain').value = '';
+  for (const list of LISTS) {
+    const { ids } = list;
+    const mode = byId(ids.mode);
+    const minutes = byId(ids.minutes);
+    const domainField = byId(ids.domain);
+    mode.addEventListener('change', () => {
+      byId(ids.minutesWrap).hidden = mode.value !== 'timeout';
     });
-  });
-  byId('add-domain').addEventListener('input', () => {
-    byId('add-domain').removeAttribute('aria-invalid');
-    showRuleError('');
-  });
+    byId(ids.form).addEventListener('submit', (event) => {
+      event.preventDefault();
+      const domain = normalizeDomain(domainField.value);
+      if (!domain) {
+        domainField.setAttribute('aria-invalid', 'true');
+        showRuleError(list, t('siteInvalid'));
+        domainField.focus();
+        return;
+      }
+      domainField.removeAttribute('aria-invalid');
+      showRuleError(list, '');
+      const rule = { domain, mode: mode.value };
+      if (mode.value === 'timeout') rule.timeoutMin = Math.min(MAX_TIMEOUT_MIN, Math.max(MIN_TIMEOUT_MIN, readNumber(minutes) ?? 60));
+      change((s) => {
+        s[list.key] = s[list.key].filter((r) => r.domain !== domain).concat(rule);
+        return s;
+      }).then(() => {
+        domainField.value = '';
+      });
+    });
+    domainField.addEventListener('input', () => {
+      domainField.removeAttribute('aria-invalid');
+      showRuleError(list, '');
+    });
+  }
+}
+
+// Modus: welche Liste gilt – Karte und Navigationspunkt der anderen Liste ausblenden
+function renderSleepMode() {
+  const listed = settings.sleepMode === 'listed';
+  for (const radio of document.querySelectorAll('input[name=sleepMode]')) radio.checked = radio.value === settings.sleepMode;
+  byId('sites').hidden = listed;
+  byId('include').hidden = !listed;
+  document.querySelector('.nav a[href="#sites"]').hidden = listed;
+  document.querySelector('.nav a[href="#include"]').hidden = !listed;
 }
 
 // --- Bindung der festen Felder ---------------------------------------------------------------------
@@ -336,6 +379,11 @@ function bindSettings() {
   }
   byId('color-custom').addEventListener('change', (event) => save({ markColor: event.target.value }));
 
+  for (const radio of document.querySelectorAll('input[name=sleepMode]')) {
+    radio.addEventListener('change', () => {
+      if (radio.checked) save({ sleepMode: radio.value });
+    });
+  }
   for (const radio of document.querySelectorAll('input[name=actionClick]')) {
     radio.addEventListener('change', () => {
       if (radio.checked) save({ actionClick: radio.value });

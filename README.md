@@ -1,25 +1,40 @@
 # RAM Optimizer (Arbeitstitel)
 
-Firefox-Addon gegen wachsenden Speicherverbrauch: Es entlädt Tabs, die eine einstellbare Zeit nicht
-benutzt wurden, lässt wichtige Tabs geladen und markiert sie sichtbar.
+Firefox-Addon gegen wachsenden Speicherverbrauch: Es legt Tabs schlafen, die eine einstellbare Zeit nicht
+benutzt wurden, hält wichtige Tabs aktiv und markiert sie sichtbar. Schlafende Tabs geben ihren
+Arbeitsspeicher frei, bleiben in der Tableiste und laden beim Anklicken neu (technisch: Firefox entlädt sie,
+„discard“).
 
 ## Funktionen
 
-**Entladen**
+**Schlafen legen**
 - Nach einstellbarer Zeit seit der letzten Nutzung (Standard 30 Min., eigener Wert in Minuten oder
   Stunden bis 7 Tage, auch „nie automatisch“)
-- Nie automatisch entladen: sichtbarer Tab je Fenster (auch in geteilter Ansicht), ladende Tabs und –
+- Bleiben immer aktiv: sichtbarer Tab je Fenster (auch in geteilter Ansicht), ladende Tabs und –
   einzeln abschaltbar – Tabs mit ungespeicherten Eingaben, Kamera/Mikrofon/Bildschirmfreigabe, Ton, angepinnte Tabs
-- Seiten-Regeln: „nie entladen“ oder eigenes Zeitlimit, gilt für Domain und Subdomains
+- Zwei Modi (Einstellungen → Schlafen legen → „Was schläft ein?“):
+  - **Alle Tabs – außer der Ausnahmeliste** (Standard): Ausnahmeliste mit „immer aktiv halten“ oder eigenem
+    Zeitlimit, gilt für Domain und Subdomains
+  - **Nur Tabs von der Einschlussliste**: nur diese Seiten schlafen ein (Standardzeit oder eigenes Zeitlimit),
+    alle anderen bleiben aktiv. „Andere Tabs schlafen legen“ betrifft dann nur Tabs von der Liste; der
+    Mond-Knopf in der Übersicht fragt bei Tabs außerhalb der Liste nach.
+  - Beide Listen bleiben beim Umschalten erhalten. Schnellschalter in Übersicht und Tab-Rechtsklick je Modus:
+    „immer aktiv halten“ bzw. „schlafen legen lassen“.
+- Beim Aufwachen kommt der Zustand zurück: Scrollposition (mit Textanker, auch bei nachladenden Seiten und
+  inneren Scrollbereichen von Web-Apps) und die Stelle von Videos; YouTube bekommt sie zusätzlich als `t=…`
+  in die Adresse. Scrollt man selbst, lässt das Addon sofort los. Beides lässt sich in den Einstellungen
+  abschalten („Scrollposition merken“, „Videostelle merken“).
 - Sparsam: kein Minutentakt – das Addon wacht nur auf, wenn der nächste Tab fällig wird, eine Pause endet
   oder Firefox eine relevante Änderung meldet (zur Sicherheit spätestens stündlich)
 
 **Tabs schützen**
-- Klick auf das Schild in der Symbolleiste öffnet die Übersicht mit dem Knopf „Diesen Tab nicht entladen“
-- Schneller: Rechtsklick auf das Schild („Diesen Tab nicht entladen“), Rechtsklick auf einen Tab („Nicht entladen“)
+- Klick auf das Schild in der Symbolleiste öffnet die Übersicht mit dem Knopf „Diesen Tab aktiv halten“;
+  die Zahlen „Aktiv“, „Schlafend“ und „Geschützt“ filtern die Liste (Geschützt kombinierbar)
+- Schneller: Rechtsklick auf das Schild („Diesen Tab aktiv halten“), Rechtsklick auf einen Tab („Aktiv halten“)
   oder Alt+Umschalt+P. In den Einstellungen lässt sich der Klick auf „Schutz umschalten“ umstellen.
 - Geschützte Tabs sind auch vor Firefox' eigenem Entladen sicher; der Schutz bleibt über Neustarts erhalten
-- Rechtsklick auf das Schild außerdem: alle anderen Tabs entladen, Pause (1 Std. / bis zum Neustart), Einstellungen
+- Rechtsklick auf das Schild außerdem: alle anderen Tabs schlafen legen, Pause (1 Std. / bis zum Neustart),
+  Einstellungen
 
 **Markierung geschützter Tabs** (in den Einstellungen wählbar, kombinierbar)
 - Ring ums Tab-Logo (Standard), Punkt am Logo, Zeichen „●“ vor dem Titel
@@ -29,12 +44,12 @@ benutzt wurden, lässt wichtige Tabs geladen und markiert sie sichtbar.
 - Eigene Tab-Liste in der Seitenleiste: beim Überfahren eines Logos erscheint ein Schild zum Schützen
 
 **Zusatzfunktionen**
-- Höchstzahl geladener Tabs (die am längsten ungenutzten zuerst entladen)
+- Höchstzahl aktiver Tabs (die am längsten ungenutzten schlafen zuerst ein)
 - Geschützte Tabs im Leerlauf neu laden (setzt über Tage gewachsene Mail-/Chat-Seiten zurück)
-- Neustart-Erinnerung nach X Tagen Laufzeit
+- Neustart-Erinnerung nach X Tagen Laufzeit (standardmäßig aus)
 
 Ein reines Addon kann den Arbeitsspeicher nicht messen (Firefox bietet Erweiterungen dafür keine
-Schnittstelle). Statt einer Speicherschwelle begrenzt deshalb die Höchstzahl geladener Tabs den Verbrauch.
+Schnittstelle). Statt einer Speicherschwelle begrenzt deshalb die Höchstzahl aktiver Tabs den Verbrauch.
 
 Deutsch und Englisch.
 
@@ -57,6 +72,7 @@ npm run test:ui                                  # Funktionstest aller Oberfläc
 npm run shots                                    # echte Bildschirmfotos (hell) nach out/: Übersicht, Seitenleiste, Einstellungen
 node tools/real-shots.mjs out/x dark             # dunkel; TABS=20 für viele Tabs, LOCALE=en für Englisch
 node tools/real-overlay.mjs out light            # Übersicht + Firefox-Menü ☰ zum Vergleich
+npm run test:sleep                               # Zustand über das Schlafen: Scrollen, Videos, YouTube (unsichtbar)
 ```
 
 Die Foto-Werkzeuge öffnen einen sichtbaren Firefox mit eigenem Profil, holen ihn in den Vordergrund
@@ -87,7 +103,8 @@ Die signierte `.xpi` landet in `dist/` und lässt sich in Firefox dauerhaft inst
 addon/
   manifest.json
   background/   main.js (Events), policy.js (reine Logik), settings.js, state.js, unloader.js,
-                ui.js (Symbol, Menüs), markers.js (Markierungen), extras.js
+                ui.js (Symbol, Menüs), markers.js (Markierungen), extras.js,
+                pagestate.js (Scrollposition und Videostelle über das Schlafen)
   content/      content.js (ungespeicherte Eingaben, Logo-/Titel-Markierung)
   popup/        Übersicht (Linksklick auf das Schild)
   options/      Einstellungen (eigener Tab)
@@ -96,5 +113,6 @@ addon/
                 i18n.js
   _locales/     de, en
 tests/          Tests (node --test): Logik, Zustandstexte, gleiche Schlüssel in beiden Sprachen
-tools/          Oberflächentest (ui-check.mjs) und echte Bildschirmfotos (real-shots.mjs, real-overlay.mjs)
+tools/          Oberflächentest (ui-check.mjs), Schlaf-Zustandstest (sleep-check.mjs) und echte
+                Bildschirmfotos (real-shots.mjs, real-overlay.mjs)
 ```

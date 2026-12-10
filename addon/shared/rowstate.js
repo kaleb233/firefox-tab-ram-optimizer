@@ -38,7 +38,7 @@ export function describeRow(row, elapsedMs = 0) {
   return { ...outcome(row.reason, row.remainingMs, row.noLimit, elapsedMs), afterLeaving: false };
 }
 
-// Dauerhaft geschützt (von Hand oder per Seiten-Regel): bestimmt Schild und Rahmen.
+// Dauerhaft geschützt (von Hand oder per Ausnahmeliste): bestimmt Schild und Rahmen.
 export function isKept(row) {
   return !!(row.manual || row.siteNever);
 }

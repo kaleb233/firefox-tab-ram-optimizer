@@ -11,6 +11,39 @@ import { describeRow, isKept } from '../shared/rowstate.js';
 const byId = (id) => document.getElementById(id);
 const REFRESH_MS = 15000;
 
+// Klick auf eine Zahl oben filtert die Liste; dieselben Regeln wie beim Zählen im Hintergrund.
+const FILTERS = {
+  loaded: (row) => !row.discarded,
+  unloaded: (row) => row.discarded,
+  kept: isKept,
+};
+const FILTER_TITLES = { loaded: 'filterLoaded', unloaded: 'filterUnloaded', kept: 'filterKept' };
+const EMPTY_TEXTS = { loaded: 'popupEmptyLoaded', unloaded: 'popupEmptyUnloaded', kept: 'popupEmptyKept' };
+// Bis zu zwei Filter gleichzeitig: "Geschützt" plus entweder "Aktiv" oder "Schlafend"; es gelten alle gewählten.
+// "Aktiv" und "Schlafend" schließen sich aus, ein Klick auf das eine wechselt deshalb zum anderen.
+const filters = new Set();
+const EXCLUSIVE = { loaded: 'unloaded', unloaded: 'loaded' };
+
+function visibleRows() {
+  return filters.size ? data.rows.filter((row) => [...filters].every((name) => FILTERS[name](row))) : data.rows;
+}
+
+// Modus "Nur Einschlussliste": Tabs außerhalb der Liste sollen aktiv bleiben – der Mond-Knopf fragt dort erst nach.
+let confirmId = null; // Tab, dessen Zeile gerade nachfragt
+let confirmTimer = 0;
+const CONFIRM_MS = 8000; // ohne Antwort klappt die Nachfrage wieder zu
+
+function needsConfirm(row) {
+  return data.sleepMode === 'listed' && !row.listed;
+}
+
+function setConfirm(tabId) {
+  clearTimeout(confirmTimer);
+  confirmId = tabId;
+  if (tabId !== null) confirmTimer = setTimeout(() => setConfirm(null), CONFIRM_MS);
+  renderList();
+}
+
 let windowId;
 let settings;
 let data = null;
@@ -59,8 +92,17 @@ function render() {
   byId('n-unloaded').textContent = data.counts.unloaded;
   byId('n-kept').textContent = data.counts.kept;
   byId('all-windows').checked = settings.overviewAllWindows;
+  renderFilter();
   renderList();
   renderFooter();
+}
+
+function renderFilter() {
+  for (const button of document.querySelectorAll('.stat[data-filter]')) {
+    const on = filters.has(button.dataset.filter);
+    button.setAttribute('aria-pressed', String(on));
+    button.title = t(on ? 'filterOff' : FILTER_TITLES[button.dataset.filter]);
+  }
 }
 
 function renderCurrent() {
@@ -88,11 +130,13 @@ function renderCurrent() {
   button.classList.toggle('kept', cur.manual);
   button.setAttribute('aria-pressed', String(cur.manual));
 
+  // Schnellschalter je Modus: Ausnahmeliste ("immer aktiv halten") oder Einschlussliste ("schlafen legen lassen")
   const domain = cur.siteDomain;
+  const listedMode = data.sleepMode === 'listed';
   byId('row-site').hidden = !domain;
   if (domain) {
-    byId('site-label').textContent = t('menuSiteNever', [domain]);
-    byId('site-never').checked = cur.siteNever;
+    byId('site-label').textContent = t(listedMode ? 'menuSiteInclude' : 'menuSiteNever', [domain]);
+    byId('site-never').checked = listedMode ? !!cur.listed : cur.siteNever;
   }
 }
 
@@ -138,8 +182,27 @@ function rowElement(row, elapsed) {
     },
     icon('unload'),
   );
-  const classes = `tab${row.active ? ' active' : ''}${row.discarded ? ' unloaded' : ''}${kept ? ' kept' : ''}`;
-  return el('li', { class: classes }, main, el('div', { class: 'tab-actions' }, protect, unload));
+  const confirming = confirmId === row.id;
+  const classes = `tab${row.active ? ' active' : ''}${row.discarded ? ' unloaded' : ''}${kept ? ' kept' : ''}${confirming ? ' confirming' : ''}`;
+  const item = el('li', { class: classes }, main, el('div', { class: 'tab-actions' }, protect, unload));
+  if (confirming) {
+    item.append(
+      el(
+        'div',
+        { class: 'confirm', role: 'group', 'aria-label': t('rowConfirmUnload') },
+        el('span', { class: 'confirm-text', text: t('rowConfirmUnload') }),
+        el('button', {
+          class: 'btn small primary', type: 'button', text: t('confirmUnload'),
+          dataset: { action: 'confirm-unload', id: row.id, key: `c${row.id}` },
+        }),
+        el('button', {
+          class: 'btn small', type: 'button', text: t('confirmCancel'),
+          dataset: { action: 'cancel-unload', id: row.id, key: `x${row.id}` },
+        }),
+      ),
+    );
+  }
+  return item;
 }
 
 function renderList() {
@@ -147,10 +210,12 @@ function renderList() {
   const focusKey = list.contains(document.activeElement) ? document.activeElement.dataset.key : null;
   const scrollTop = list.scrollTop;
   const elapsed = Date.now() - fetchedAt;
+  // Fensternummern aus allen Zeilen, damit „Fenster 2“ beim Filtern „Fenster 2“ bleibt.
   const windows = [...new Set(data.rows.map((row) => row.windowId))];
+  const rows = visibleRows();
   const frag = document.createDocumentFragment();
   let lastWindow = null;
-  for (const row of data.rows) {
+  for (const row of rows) {
     if (windows.length > 1 && row.windowId !== lastWindow) {
       const label = t('popupWindowN', [String(windows.indexOf(row.windowId) + 1)]);
       frag.append(el('li', { class: 'win-sep', role: 'presentation', text: label }));
@@ -160,7 +225,9 @@ function renderList() {
   }
   list.replaceChildren(frag);
   list.scrollTop = scrollTop;
-  byId('empty').hidden = data.rows.length > 0;
+  const empty = byId('empty');
+  empty.hidden = rows.length > 0;
+  empty.textContent = t(filters.size > 1 ? 'popupEmptyFiltered' : filters.size ? EMPTY_TEXTS[[...filters][0]] : 'popupEmpty');
   if (focusKey) list.querySelector(`[data-key="${focusKey}"]`)?.focus({ preventScroll: true });
 }
 
@@ -170,6 +237,8 @@ function renderFooter() {
   byId('btn-pause').hidden = paused;
   byId('btn-pause-restart').hidden = paused;
   byId('btn-resume').hidden = !paused;
+  // Im Modus "Nur Einschlussliste" legt der Knopf nur Tabs von der Liste schlafen
+  byId('btn-others').title = t(data.sleepMode === 'listed' ? 'popupUnloadOthersTitleListed' : 'popupUnloadOthersTitle');
 }
 
 // --- Aktionen ------------------------------------------------------------------------------------
@@ -208,12 +277,27 @@ function bind() {
   });
   byId('site-never').addEventListener('change', (event) => {
     const cur = data.current;
-    if (cur) act(() => send('siteNever', { tabId: cur.id, on: event.target.checked }));
+    const type = data.sleepMode === 'listed' ? 'siteInclude' : 'siteNever';
+    if (cur) act(() => send(type, { tabId: cur.id, on: event.target.checked }));
   });
   byId('all-windows').addEventListener('change', async (event) => {
     settings = await saveSettings({ overviewAllWindows: event.target.checked });
     await refresh();
   });
+  // Zahlen oben als Filter: Klick zeigt nur diese Tabs, zweiter Klick nimmt den Filter wieder heraus.
+  for (const button of document.querySelectorAll('.stat[data-filter]')) {
+    button.addEventListener('click', () => {
+      const name = button.dataset.filter;
+      if (filters.has(name)) filters.delete(name);
+      else {
+        filters.delete(EXCLUSIVE[name]);
+        filters.add(name);
+      }
+      renderFilter();
+      renderList();
+      byId('list').scrollTop = 0;
+    });
+  }
 
   // permissions.request verlangt eine Nutzergeste: als erste Anweisung im Klick-Handler, kein await davor.
   byId('btn-allow').addEventListener('click', () => {
@@ -248,12 +332,36 @@ function bind() {
       case 'protect':
         act(() => send('toggleProtect', { tabId }));
         break;
-      case 'unload':
+      case 'unload': {
+        const row = data.rows.find((r) => r.id === tabId);
+        if (row && needsConfirm(row)) {
+          setConfirm(tabId);
+          byId('list').querySelector(`[data-key="c${tabId}"]`)?.focus();
+        } else {
+          act(() => send('unloadTab', { tabId }));
+        }
+        break;
+      }
+      case 'confirm-unload':
+        setConfirm(null);
         act(() => send('unloadTab', { tabId }));
+        break;
+      case 'cancel-unload':
+        setConfirm(null);
+        byId('list').querySelector(`[data-key="u${tabId}"]`)?.focus();
         break;
       default:
         break;
     }
+  });
+  // Escape bricht eine offene Nachfrage ab (statt gleich die ganze Übersicht zu schließen)
+  byId('list').addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || confirmId === null) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const tabId = confirmId;
+    setConfirm(null);
+    byId('list').querySelector(`[data-key="u${tabId}"]`)?.focus();
   });
 }
 

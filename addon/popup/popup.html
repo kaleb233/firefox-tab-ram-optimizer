@@ -33,10 +33,10 @@
       <button id="btn-allow" class="btn small" type="button" data-i18n="hostAllow"></button>
     </section>
 
-    <section class="stats" aria-live="polite">
-      <div class="stat"><strong id="n-loaded">0</strong><span data-i18n="statsLoaded"></span></div>
-      <div class="stat"><strong id="n-unloaded">0</strong><span data-i18n="statsUnloaded"></span></div>
-      <div class="stat kept"><strong id="n-kept">0</strong><span data-i18n="statsKept"></span></div>
+    <section class="stats" role="group" data-i18n-aria-label="filterGroup" aria-live="polite">
+      <button class="stat" type="button" data-filter="loaded" aria-pressed="false"><strong id="n-loaded">0</strong><span data-i18n="statsLoaded"></span></button>
+      <button class="stat" type="button" data-filter="unloaded" aria-pressed="false"><strong id="n-unloaded">0</strong><span data-i18n="statsUnloaded"></span></button>
+      <button class="stat kept" type="button" data-filter="kept" aria-pressed="false"><strong id="n-kept">0</strong><span data-i18n="statsKept"></span></button>
     </section>
 
     <section class="tabs">

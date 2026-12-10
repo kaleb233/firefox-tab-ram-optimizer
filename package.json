@@ -11,7 +11,8 @@
     "build": "web-ext build --source-dir addon --artifacts-dir dist --overwrite-dest",
     "sign": "web-ext sign --source-dir addon --artifacts-dir dist --channel unlisted",
     "test:ui": "node tools/ui-check.mjs",
-    "shots": "node tools/real-shots.mjs out light"
+    "shots": "node tools/real-shots.mjs out light",
+    "test:sleep": "node tools/sleep-check.mjs"
   },
   "devDependencies": {
     "web-ext": "^10.9.0",

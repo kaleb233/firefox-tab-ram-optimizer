@@ -1,7 +1,7 @@
 // Symbol in der Symbolleiste, Rechtsklick-Menüs und Übersicht.
 
 import { t } from '../shared/i18n.js';
-import { isPaused, isSiteNever, matchSiteRule, siteDomainForUrl } from './policy.js';
+import { isListedMode, isPaused, isSiteNeverFor, matchSiteRule, siteDomainForUrl } from './policy.js';
 import { loadSettings } from './settings.js';
 import * as state from './state.js';
 
@@ -25,7 +25,7 @@ export async function refreshAction(tab, settings, protectedIds) {
   const s = settings || (await loadSettings());
   const ids = protectedIds || (await state.getProtectedIds());
   const manual = ids.has(tab.id);
-  const site = isSiteNever(tab.url, s.siteRules);
+  const site = isSiteNeverFor(tab.url, s);
   try {
     if (manual || site) {
       await browser.action.setIcon({ tabId: tab.id, path: ICON_PROTECTED });
@@ -75,15 +75,20 @@ export async function onMenuShown(info, tab) {
   const updates = [];
   if (info.contexts.includes('tab') && tab) {
     const [settings, ids] = await Promise.all([loadSettings(), state.getProtectedIds()]);
-    const rule = matchSiteRule(tab.url, settings.siteRules);
-    const never = !!rule && rule.mode === 'never';
-    const domain = never ? rule.domain : siteDomainForUrl(tab.url);
+    // Modus "Alle Tabs": Seite auf die Ausnahmeliste ("immer aktiv halten");
+    // Modus "Nur Einschlussliste": Seite auf die Einschlussliste ("schlafen legen lassen")
+    const listedMode = isListedMode(settings);
+    const rule = matchSiteRule(tab.url, listedMode ? settings.includeRules : settings.siteRules);
+    const onList = listedMode ? !!rule : !!rule && rule.mode === 'never';
+    const domain = onList ? rule.domain : siteDomainForUrl(tab.url);
     updates.push(
       browser.menus.update('tab-protect', { checked: ids.has(tab.id) }),
       browser.menus.update('tab-unload', { enabled: !tab.active && !tab.discarded }),
       browser.menus.update(
         'tab-site',
-        domain ? { visible: true, checked: never, title: t('menuSiteNever', [domain]) } : { visible: false },
+        domain
+          ? { visible: true, checked: onList, title: t(listedMode ? 'menuSiteInclude' : 'menuSiteNever', [domain]) }
+          : { visible: false },
       ),
     );
   }

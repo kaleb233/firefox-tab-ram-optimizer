@@ -3,7 +3,8 @@
 
 import * as extras from './extras.js';
 import * as markers from './markers.js';
-import { describeAfterLeaving, describeTab, matchSiteRule, nextTickAt, siteDomainForUrl } from './policy.js';
+import * as pagestate from './pagestate.js';
+import { describeAfterLeaving, describeTab, isListedMode, matchSiteRule, nextTickAt, siteDomainForUrl } from './policy.js';
 import { loadSettings, normalizeSettings, SETTINGS_KEY, updateSettings } from './settings.js';
 import * as state from './state.js';
 import { buildContext, discardTabs, syncNoAutoDiscard, tick, unloadOthers } from './unloader.js';
@@ -181,6 +182,25 @@ async function setSiteNever(tabId, on) {
   return on;
 }
 
+// Modus "Nur Einschlussliste": Seite des Tabs auf die Einschlussliste setzen (Standardzeit) oder herunternehmen.
+async function setSiteInclude(tabId, on) {
+  const tab = await browser.tabs.get(tabId);
+  const domain = siteDomainForUrl(tab.url);
+  if (!domain) return false;
+  await updateSettings((settings) => {
+    const rule = matchSiteRule(tab.url, settings.includeRules);
+    if (on && !rule) settings.includeRules = settings.includeRules.concat({ domain, mode: 'default' });
+    if (!on && rule) settings.includeRules = settings.includeRules.filter((r) => r.domain !== rule.domain);
+    return settings;
+  });
+  return on;
+}
+
+// Rechtsklick auf einen Tab: je nach Modus Ausnahmeliste ("immer aktiv halten") oder Einschlussliste
+async function setSiteOnList(tabId, on) {
+  return isListedMode(await loadSettings()) ? setSiteInclude(tabId, on) : setSiteNever(tabId, on);
+}
+
 async function activateTab(tabId) {
   const tab = await browser.tabs.update(tabId, { active: true });
   await browser.windows.update(tab.windowId, { focused: true });
@@ -190,13 +210,16 @@ async function activateTab(tabId) {
 async function getOverview({ windowId, allWindows }) {
   const [settings, all] = await Promise.all([loadSettings(), browser.tabs.query({})]);
   const ctx = await buildContext(all, settings);
+  const listedMode = isListedMode(settings);
   const scope = (allWindows ? all : all.filter((tab) => tab.windowId === windowId)).sort(
     (a, b) => a.windowId - b.windowId || a.index - b.index,
   );
   const rows = scope.map((tab) => {
     const { reason, remaining } = describeTab(tab, ctx);
-    const rule = matchSiteRule(tab.url, settings.siteRules);
-    const siteNever = !!rule && rule.mode === 'never';
+    // Modus "Alle Tabs": Ausnahmeliste; Modus "Nur Einschlussliste": Einschlussliste
+    const rule = matchSiteRule(tab.url, listedMode ? settings.includeRules : settings.siteRules);
+    const siteNever = !listedMode && !!rule && rule.mode === 'never';
+    const listed = listedMode && !!rule;
     // Aktiver Tab: was gilt, sobald man ihn verlässt (describeTab meldet für ihn immer "visible").
     let after = null;
     if (tab.active && !tab.discarded) {
@@ -217,7 +240,8 @@ async function getOverview({ windowId, allWindows }) {
       discarded: !!tab.discarded,
       manual: ctx.protectedIds.has(tab.id),
       siteNever,
-      siteDomain: siteNever ? rule.domain : siteDomainForUrl(tab.url),
+      listed,
+      siteDomain: siteNever || listed ? rule.domain : siteDomainForUrl(tab.url),
       reason,
       remainingMs: Number.isFinite(remaining) ? remaining : null,
       noLimit: remaining === Infinity,
@@ -226,6 +250,7 @@ async function getOverview({ windowId, allWindows }) {
   });
   const currentTab = all.find((tab) => tab.active && tab.windowId === windowId);
   return {
+    sleepMode: settings.sleepMode,
     rows,
     current: currentTab ? rows.find((row) => row.id === currentTab.id) || null : null,
     counts: {
@@ -255,6 +280,9 @@ async function handleMessage(message, sender) {
         planSoon();
       }
     } else if (message.type === 'hello' && !sender.frameId) {
+      // Neue Seite im Tab ist da (nicht Firefox' leeres Zwischendokument beim Aufwecken): war der Tab geweckt,
+      // gemerkte Scrollposition und Videostelle wiederherstellen – ohne die Antwort aufzuhalten.
+      pagestate.restorePageState(sender.tab.id).catch(logError);
       const [settings, ids] = await Promise.all([loadSettings(), state.getProtectedIds()]);
       return markers.contentConfigFor(sender.tab, settings, ids);
     } else if (message.type === 'renderIcon' && !sender.frameId) {
@@ -283,6 +311,8 @@ async function handleMessage(message, sender) {
       return true;
     case 'siteNever':
       return setSiteNever(message.tabId, message.on === true);
+    case 'siteInclude':
+      return setSiteInclude(message.tabId, message.on === true);
     case 'activateTab':
       return activateTab(message.tabId);
     case 'popupOpened':
@@ -317,7 +347,7 @@ async function handleMenu(info, tab) {
       if (tab) await unloadOthersNow(tab.windowId, tab.id);
       break;
     case 'tab-site':
-      if (tab) await setSiteNever(tab.id, info.checked === true);
+      if (tab) await setSiteOnList(tab.id, info.checked === true);
       break;
     case 'act-pause':
       await startPause({ minutes: 60 });
@@ -355,7 +385,7 @@ async function handleTabUpdated(tabId, changeInfo, tab) {
   // Neues Dokument im Tab: alte Eingaben-Meldungen gelten nicht mehr.
   if (changeInfo.status === 'loading' && (await state.clearDirty(tabId))) await syncSingle(tab);
   if (changeInfo.url !== undefined) {
-    await syncSingle(tab); // eine Seiten-Regel "nie entladen" kann mit der Adresse kommen oder gehen
+    await syncSingle(tab); // ein Eintrag der Ausnahmeliste ("immer aktiv") kann mit der Adresse kommen oder gehen
     await ui.refreshAction(tab);
     await markers.refreshMarkers(tab);
   }
@@ -388,7 +418,10 @@ async function handleStorageChanged(changes, area) {
     const before = normalizeSettings(changes[SETTINGS_KEY].oldValue);
     const settings = normalizeSettings(changes[SETTINGS_KEY].newValue);
     if (before.actionClick !== settings.actionClick) await ui.applyActionMode(settings);
-    const rulesChanged = JSON.stringify(before.siteRules) !== JSON.stringify(settings.siteRules);
+    const rulesChanged =
+      before.sleepMode !== settings.sleepMode ||
+      JSON.stringify(before.siteRules) !== JSON.stringify(settings.siteRules) ||
+      JSON.stringify(before.includeRules) !== JSON.stringify(settings.includeRules);
     if (rulesChanged) await ui.refreshAllActions();
     // Nur entladen-relevante Änderungen lösen sofort einen Durchlauf aus (nicht z. B. "Alle Fenster").
     if (before.idleReloadMin !== settings.idleReloadMin) await extras.applyIdleDetection(settings);

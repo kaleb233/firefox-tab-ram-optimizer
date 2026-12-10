@@ -4,6 +4,7 @@ import { describe, it } from 'node:test';
 import {
   describeAfterLeaving,
   describeTab,
+  isMarked,
   isPaused,
   lastUsed,
   manualUnloadCandidates,
@@ -259,5 +260,61 @@ describe('describeAfterLeaving', () => {
   it('ignores the split view that only keeps the tab visible right now', () => {
     const c = ctx({ activeSplitViewIds: new Set([7]) });
     assert.equal(describeAfterLeaving(tab(1, { active: true, splitViewId: 7 }), c).reason, null);
+  });
+});
+
+describe('mode "only the inclusion list"', () => {
+  const listed = (includeRules, extra = {}) => ctx({ settings: { sleepMode: 'listed', includeRules, ...extra } });
+  const site1 = { domain: 'site1.example.com', mode: 'default' };
+
+  it('keeps tabs of sites that are not on the list active', () => {
+    assert.equal(protectionReason(tab(1), listed([])), 'notListed');
+    assert.equal(protectionReason(tab(1), listed([site1])), null);
+    assert.equal(protectionReason({ ...tab(2), url: 'about:blank' }, listed([site1])), 'notListed');
+  });
+
+  it('matches the domain and its subdomains', () => {
+    const c = listed([{ domain: 'example.com', mode: 'default' }]);
+    assert.equal(protectionReason(tab(1), c), null);
+    assert.equal(protectionReason({ ...tab(2), url: 'https://other.org/' }, c), 'notListed');
+  });
+
+  it('uses the standard time or the own time limit of the entry', () => {
+    const c = listed([site1, { domain: 'site2.example.com', mode: 'timeout', timeoutMin: 5 }]);
+    assert.equal(timeoutMinutesFor(tab(1), c.settings), 30);
+    assert.equal(timeoutMinutesFor(tab(2), c.settings), 5);
+  });
+
+  it('ignores the exception list in this mode', () => {
+    const c = listed([site1], { siteRules: [{ domain: 'site1.example.com', mode: 'never' }] });
+    assert.equal(protectionReason(tab(1), c), null);
+    assert.equal(wantsNoAutoDiscard(tab(1), c), false);
+    assert.equal(isMarked(tab(1), c.settings, new Set()), false);
+  });
+
+  it('still respects manual protection and the automatic exceptions', () => {
+    const c = listed([site1]);
+    assert.equal(protectionReason(tab(1), { ...c, protectedIds: new Set([1]) }), 'manual');
+    assert.equal(protectionReason(tab(1, { audible: true }), c), 'audible');
+    assert.equal(isMarked(tab(1), c.settings, new Set([1])), true);
+  });
+
+  it('automatic sleeping and "unload others" only touch listed tabs', () => {
+    const tabs = [tab(1), tab(2), tab(3)];
+    const c = listed([site1, { domain: 'site3.example.com', mode: 'default' }]);
+    assert.deepEqual(planUnloads(tabs, c), [1, 3]);
+    assert.deepEqual(manualUnloadCandidates(tabs, c, 3), [1]);
+  });
+
+  it('leaves the mode "all tabs" unchanged (the inclusion list does not count there)', () => {
+    const c = ctx({
+      settings: {
+        siteRules: [{ domain: 'site1.example.com', mode: 'never' }],
+        includeRules: [{ domain: 'site2.example.com', mode: 'timeout', timeoutMin: 5 }],
+      },
+    });
+    assert.equal(protectionReason(tab(1), c), 'site');
+    assert.equal(protectionReason(tab(2), c), null);
+    assert.equal(timeoutMinutesFor(tab(2), c.settings), 30);
   });
 });

@@ -52,7 +52,7 @@ legend { padding: 0; margin-bottom: 6px; }
 .status::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
 .status.missing::before { background: #d7a500; }
 
-/* Seiten-Regeln */
+/* Ausnahme- und Einschlussliste */
 .rules { list-style: none; margin: 8px 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .rules:empty { margin: 0; }
 .rule { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }

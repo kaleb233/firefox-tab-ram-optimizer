@@ -100,8 +100,12 @@ describe('extra settings', () => {
     const s = normalizeSettings({});
     assert.equal(s.maxLoadedEnabled, false);
     assert.equal(s.idleReloadEnabled, false);
-    assert.equal(s.restartReminderEnabled, true);
+    assert.equal(s.restartReminderEnabled, false);
     assert.equal(s.restartReminderDays, 3);
+    assert.equal(s.restoreScroll, true);
+    assert.equal(s.restoreVideo, true);
+    assert.equal(normalizeSettings({ restoreVideo: false }).restoreVideo, false);
+    assert.equal(normalizeSettings({ restoreScroll: 'nein' }).restoreScroll, true);
     const c = normalizeSettings({ maxLoaded: 0, idleReloadHours: 1000, restartReminderDays: '7' });
     assert.equal(c.maxLoaded, 1);
     assert.equal(c.idleReloadHours, 168);

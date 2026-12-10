@@ -96,7 +96,7 @@ export function applyAccent(color) {
   root.setProperty('--on-accent', luminance > 0.62 ? '#15141a' : '#ffffff');
 }
 
-// Zustand eines Tabs als Text, z. B. "Wird in 12 Min. entladen" oder "Danach: Angepinnt".
+// Zustand eines Tabs als Text, z. B. "Schläft in 12 Min. ein" oder "Danach: Angepinnt".
 export function stateText(desc) {
   if (!desc.key) return '';
   const base = desc.kind === 'countdown' ? t(desc.key, [formatDuration(desc.ms)]) : t(desc.key);

@@ -5,8 +5,11 @@
   "description": "__MSG_extDescription__",
   "default_locale": "en",
   "icons": {
-    "48": "icons/icon.svg",
-    "96": "icons/icon.svg"
+    "32": "icons/app-32.png",
+    "48": "icons/app-48.png",
+    "64": "icons/app-64.png",
+    "96": "icons/app-96.png",
+    "128": "icons/app-128.png"
   },
   "browser_specific_settings": {
     "gecko": {

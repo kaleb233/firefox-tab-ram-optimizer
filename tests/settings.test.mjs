@@ -57,3 +57,31 @@ describe('normalizeRules', () => {
     ]);
   });
 });
+
+describe('sleep mode and inclusion list', () => {
+  it('defaults to "all tabs" and accepts only known modes', () => {
+    assert.equal(normalizeSettings({}).sleepMode, 'all');
+    assert.equal(normalizeSettings({ sleepMode: 'listed' }).sleepMode, 'listed');
+    assert.equal(normalizeSettings({ sleepMode: 'irgendwas' }).sleepMode, 'all');
+  });
+
+  it('normalizes inclusion entries: domain, standard time or own time limit', () => {
+    const s = normalizeSettings({
+      includeRules: [
+        { domain: 'https://www.YouTube.com/watch?v=1', mode: 'x' },
+        { domain: 'reddit.com', mode: 'timeout', timeoutMin: 99999 },
+        { domain: '???' },
+      ],
+    });
+    assert.deepEqual(s.includeRules, [
+      { domain: 'reddit.com', mode: 'timeout', timeoutMin: MAX_TIMEOUT_MIN },
+      { domain: 'www.youtube.com', mode: 'default' },
+    ]);
+  });
+
+  it('keeps both lists independently', () => {
+    const s = normalizeSettings({ siteRules: [{ domain: 'a.de', mode: 'never' }], includeRules: [{ domain: 'b.de' }] });
+    assert.deepEqual(s.siteRules, [{ domain: 'a.de', mode: 'never' }]);
+    assert.deepEqual(s.includeRules, [{ domain: 'b.de', mode: 'default' }]);
+  });
+});

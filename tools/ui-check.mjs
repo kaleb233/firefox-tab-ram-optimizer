@@ -111,7 +111,7 @@ try {
   check('Zu großer Wert wird auf 10080 Minuten geklemmt', (await dom(`return document.getElementById('timeout-custom').value`)) === '10080');
   await setValue('#timeout-custom', '4', ['input']);
   await sleep(500);
-  check('Zwischenwert beim Tippen wird nicht gespeichert (würde sonst sofort entladen)', (await settingsNow()).timeoutMin === 10080);
+  check('Zwischenwert beim Tippen wird nicht gespeichert (würde sonst sofort Tabs schlafen legen)', (await settingsNow()).timeoutMin === 10080);
   await setValue('#timeout-custom', '45', ['input', 'change']);
   await waitFor(async () => (await settingsNow()).timeoutMin === 45, 'timeoutMin = 45');
   check('Eigener Wert 45 Minuten beim Verlassen des Feldes gespeichert', true);
@@ -134,12 +134,23 @@ try {
   check('„Nie automatisch“ speichert 0', true);
   await setValue('#timeout-preset', '30', ['change']);
 
+  check('„Scrollposition merken“ und „Videostelle merken“ sind standardmäßig an',
+    (await dom(`return document.getElementById('s-restoreScroll').checked && document.getElementById('s-restoreVideo').checked`)) === true);
+  await dom(`document.getElementById('s-restoreVideo').click()`);
+  await waitFor(async () => (await settingsNow()).restoreVideo === false, 'restoreVideo aus');
+  await dom(`document.getElementById('s-restoreScroll').click()`);
+  await waitFor(async () => (await settingsNow()).restoreScroll === false, 'restoreScroll aus');
+  check('Beide Schalter lassen sich ausschalten und werden gespeichert', true);
+  await dom(`document.getElementById('s-restoreVideo').click()`);
+  await dom(`document.getElementById('s-restoreScroll').click()`);
+  await waitFor(async () => { const s = await settingsNow(); return s.restoreVideo && s.restoreScroll; }, 'beide wieder an');
+
   await dom(`document.getElementById('s-exceptPinned').click()`);
   await waitFor(async () => (await settingsNow()).exceptPinned === false, 'exceptPinned aus');
   check('Ausnahme „Angepinnte Tabs“ ausschaltbar', true);
   await dom(`document.getElementById('s-exceptPinned').click()`);
 
-  // Seiten-Regeln
+  // Ausnahmeliste
   await setValue('#add-domain', 'https://www.Example.com/pfad?x=1', ['input']);
   await dom(`document.getElementById('rule-add').requestSubmit()`);
   await waitFor(async () => (await settingsNow()).siteRules.some((r) => r.domain === 'www.example.com' && r.mode === 'never'), 'Regel angelegt');
@@ -162,6 +173,37 @@ try {
   await dom(`document.querySelector('#rules .rule [data-role=delete]').click()`);
   await waitFor(async () => (await settingsNow()).siteRules.length === 0, 'Regel gelöscht');
   check('Regel löschen', (await dom(`return document.querySelectorAll('#rules .rule').length`)) === 0);
+
+  // Modus: alle Tabs außer der Ausnahmeliste / nur Tabs von der Einschlussliste
+  check('Modus „Alle Tabs – außer der Ausnahmeliste“ ist voreingestellt, Ausnahmeliste sichtbar',
+    (await dom(`return document.querySelector('input[name=sleepMode][value=all]').checked && !document.getElementById('sites').hidden && document.getElementById('include').hidden`)) === true);
+  await setValue('#add-domain', 'mail.beispiel.de', ['input']);
+  await dom(`document.getElementById('rule-add').requestSubmit()`);
+  await waitFor(async () => (await settingsNow()).siteRules.length === 1, 'Ausnahme angelegt');
+  await dom(`document.querySelector('input[name=sleepMode][value=listed]').click()`);
+  await waitFor(async () => (await settingsNow()).sleepMode === 'listed', 'Modus Einschlussliste');
+  await waitFor(() => dom(`return !document.getElementById('include').hidden`), 'Einschlussliste sichtbar');
+  check('Modus „Nur Einschlussliste“: Einschlussliste statt Ausnahmeliste, auch in der Navigation',
+    (await dom(`return document.getElementById('sites').hidden && !document.querySelector('.nav a[href="#include"]').hidden && document.querySelector('.nav a[href="#sites"]').hidden`)) === true);
+  check('Leere Einschlussliste sagt, dass dann nichts von selbst einschläft', (await dom(`return !document.getElementById('inc-rules-empty').hidden`)) === true);
+  await setValue('#inc-add-domain', 'https://www.YouTube.com/watch?v=1', ['input']);
+  await dom(`document.getElementById('inc-rule-add').requestSubmit()`);
+  await waitFor(async () => (await settingsNow()).includeRules.some((r) => r.domain === 'www.youtube.com' && r.mode === 'default'), 'Eintrag angelegt');
+  check('Einschlussliste: Eintrag mit Standardzeit anlegen (Adresse wird zur Domain)', true);
+  await setValue('#inc-rules .rule .mode', 'timeout', ['change']);
+  await waitFor(async () => (await settingsNow()).includeRules[0].mode === 'timeout', 'Eintrag auf Zeitlimit');
+  await setValue('#inc-rules .rule .minutes', '10', ['input', 'change']);
+  await waitFor(async () => (await settingsNow()).includeRules[0].timeoutMin === 10, 'Eintrag 10 Min.');
+  check('Einschlussliste: eigenes Zeitlimit setzen', true);
+  await dom(`document.querySelector('#inc-rules .rule [data-role=delete]').click()`);
+  await waitFor(async () => (await settingsNow()).includeRules.length === 0, 'Eintrag gelöscht');
+  check('Einschlussliste: Eintrag löschen', true);
+  await dom(`document.querySelector('input[name=sleepMode][value=all]').click()`);
+  await waitFor(async () => (await settingsNow()).sleepMode === 'all', 'Modus zurück');
+  await waitFor(() => dom(`return !document.getElementById('sites').hidden`), 'Ausnahmeliste sichtbar');
+  check('Zurück auf „Alle Tabs“: Ausnahmeliste wieder da und unverändert', (await dom(`return document.querySelectorAll('#rules .rule').length`)) === 1);
+  await dom(`document.querySelector('#rules .rule [data-role=delete]').click()`);
+  await waitFor(async () => (await settingsNow()).siteRules.length === 0, 'Ausnahme wieder gelöscht');
 
   // Markierung
   await dom(`document.querySelector('.swatch[data-color="#0061e0"]').click()`);
@@ -191,7 +233,7 @@ try {
   check('Höchstzahl: Zwischenwert „1“ beim Tippen wird nicht gespeichert', (await settingsNow()).maxLoaded === 10);
   await setValue('#s-maxLoaded', '7', ['input', 'change']);
   await waitFor(async () => (await settingsNow()).maxLoaded === 7, 'maxLoaded = 7');
-  check('Höchstzahl geladener Tabs speichern', (await settingsNow()).maxLoadedEnabled === true);
+  check('Höchstzahl aktiver Tabs speichern', (await settingsNow()).maxLoadedEnabled === true);
   await dom(`document.getElementById('s-maxLoadedEnabled').click()`);
   await dom(`document.querySelector('input[name=actionClick][value=toggle]').click()`);
   await waitFor(async () => (await settingsNow()).actionClick === 'toggle', 'actionClick toggle');
@@ -224,8 +266,8 @@ try {
 
   await dom(`document.querySelector('#list .tab:nth-child(2) [data-action=unload]').click()`);
   await waitFor(() => dom(`return document.querySelector('#list .tab:nth-child(2)').classList.contains('unloaded')`), 'Tab entladen');
-  check('„Jetzt entladen“ entlädt den Tab (Zeile wird gedimmt, Zustand „Entladen“)',
-    (await dom(`return document.querySelector('#list .tab:nth-child(2) .tab-state').textContent`)) === 'Entladen');
+  check('„Jetzt schlafen legen“ legt den Tab schlafen (Zeile wird gedimmt, Zustand „Schläft“)',
+    (await dom(`return document.querySelector('#list .tab:nth-child(2) .tab-state').textContent`)) === 'Schläft');
 
   await dom(`document.getElementById('btn-pause').click()`);
   await waitFor(() => dom(`return !document.getElementById('btn-resume').hidden`), 'Pause aktiv');
@@ -241,9 +283,47 @@ try {
 
   await dom(`document.getElementById('btn-others').click()`);
   await waitFor(() => dom(`return document.querySelectorAll('#list .tab.unloaded').length >= 3`), 'andere Tabs entladen');
-  check('„Andere Tabs entladen“ entlädt die übrigen Tabs', (await dom(`return document.getElementById('others-label').textContent`)).includes('entladen'));
-  check('Aktiver Tab (die Übersicht selbst) bleibt geladen', (await dom(`return !document.querySelector('#list .tab.active').classList.contains('unloaded')`)));
+  check('„Andere Tabs schlafen legen“ legt die übrigen Tabs schlafen', (await dom(`return document.getElementById('others-label').textContent`)).includes('schlafen gelegt'));
+  check('Aktiver Tab (die Übersicht selbst) schläft nicht', (await dom(`return !document.querySelector('#list .tab.active').classList.contains('unloaded')`)));
   check('Aktiver Tab zeigt, was nach dem Verlassen gilt', (await dom(`return document.querySelector('#list .tab.active .tab-state').textContent`)).startsWith('Danach:'));
+
+  // Zahlen oben als Filter (bis zu zwei zugleich: "Geschützt" plus "Aktiv" oder "Schlafend")
+  const stat = (f) => `.stat[data-filter="${f}"]`;
+  const clickStat = (f) => dom(`document.querySelector(arguments[0]).click()`, stat(f));
+  const pressed = (f) => dom(`return document.querySelector(arguments[0]).getAttribute('aria-pressed')`, stat(f));
+  const rowsAll = (cond) => dom(`const rows = [...document.querySelectorAll('#list .tab')]; return rows.length > 0 && rows.every((r) => ${cond});`);
+  const emptyText = () => dom(`const e = document.getElementById('empty'); return e.hidden ? '' : e.textContent`);
+  await clickStat('unloaded');
+  check('Klick auf „Schlafend“ zeigt nur schlafende Tabs',
+    (await rowsAll(`r.classList.contains('unloaded')`)) && (await rowCount()) === Number(await dom(`return document.getElementById('n-unloaded').textContent`)) && (await pressed('unloaded')) === 'true');
+  await clickStat('loaded');
+  check('„Aktiv“ und „Schlafend“ schließen sich aus: Klick wechselt den Filter',
+    (await rowsAll(`!r.classList.contains('unloaded')`)) && (await pressed('loaded')) === 'true' && (await pressed('unloaded')) === 'false');
+  await clickStat('kept');
+  check('„Geschützt“ lässt sich zu „Aktiv“ dazuwählen (beide gedrückt)', (await pressed('kept')) === 'true' && (await pressed('loaded')) === 'true');
+  check('Beide Filter ohne Treffer: leere Liste mit Hinweis', (await rowCount()) === 0 && (await emptyText()) === 'Keine Tabs mit dieser Filterauswahl.');
+  await clickStat('kept');
+  check('„Geschützt“ wieder herausnehmen: „Aktiv“ bleibt gewählt',
+    (await pressed('kept')) === 'false' && (await pressed('loaded')) === 'true' && (await rowsAll(`!r.classList.contains('unloaded')`)));
+  await clickStat('loaded');
+  check('Letzten Filter herausnehmen: wieder alle Tabs', (await rowCount()) === tabTotal && (await pressed('loaded')) === 'false');
+  await clickStat('kept');
+  check('„Geschützt“ allein ohne geschützte Tabs: leere Liste mit Hinweis', (await rowCount()) === 0 && (await emptyText()) === 'Keine geschützten Tabs.');
+  await clickStat('kept');
+  await dom(`document.querySelector('#list .tab.active [data-action=protect]').click()`);
+  await waitFor(() => dom(`return document.getElementById('n-kept').textContent === '1'`), 'aktiver Tab geschützt');
+  await clickStat('kept');
+  check('„Geschützt“ zeigt nur geschützte Tabs', (await rowCount()) === 1 && (await rowsAll(`r.classList.contains('kept')`)));
+  await clickStat('loaded');
+  check('Geschützt + Aktiv: der geschützte, aktive Tab bleibt', (await rowCount()) === 1 && (await rowsAll(`r.classList.contains('kept') && !r.classList.contains('unloaded')`)));
+  await clickStat('unloaded');
+  check('Geschützt + Schlafend: „Schlafend“ ersetzt „Aktiv“, kein geschützter Tab schläft',
+    (await pressed('unloaded')) === 'true' && (await pressed('loaded')) === 'false' && (await pressed('kept')) === 'true' && (await rowCount()) === 0);
+  await clickStat('unloaded');
+  await dom(`document.querySelector('#list .tab [data-action=protect]').click()`);
+  await waitFor(() => dom(`return document.getElementById('n-kept').textContent === '0'`), 'Schutz wieder aufgehoben');
+  check('Filter bleibt beim Aktualisieren der Liste erhalten', (await rowCount()) === 0 && (await pressed('kept')) === 'true');
+  await clickStat('kept');
 
   await dom(`document.getElementById('all-windows').click()`);
   await waitFor(async () => (await settingsNow()).overviewAllWindows === true, 'alle Fenster');
@@ -252,12 +332,56 @@ try {
   await waitFor(async () => (await settingsNow()).overviewAllWindows === false, 'alle Fenster aus');
   check('Liste hat nach dem Umschalten wieder alle Zeilen des Fensters', (await rowCount()) === tabTotal);
 
+  // Modus „Nur Einschlussliste“ in der Übersicht
+  const webTabs = () => ext(`return (await browser.tabs.query({ windowId: arguments[0] })).filter((t) => !t.url.startsWith('moz-extension:'))
+    .map((t) => ({ id: t.id, url: t.url, title: t.title, discarded: t.discarded, status: t.status }));`, windowId);
+  const setModeSettings = (patch) => ext(`const { settings } = await browser.storage.local.get('settings'); await browser.storage.local.set({ settings: { ...settings, ...arguments[0] } }); return true;`, patch);
+  // Zeile einer Testseite über ihren Titel ("Seite 1" …)
+  const rowJs = "const r = [...document.querySelectorAll('#list .tab')].find((x) => x.querySelector('.tab-title').textContent === arguments[0]);";
+  const rowState = (title) => dom(`${rowJs} return r ? r.querySelector('.tab-state').textContent : null;`, title);
+  const rowClick = (title, action) => dom(`${rowJs} r.querySelector('[data-action=' + arguments[1] + ']').click();`, title, action);
+  const rowHas = (title, selector) => dom(`${rowJs} return !!(r && r.querySelector(arguments[1]));`, title, selector);
+  const rowAsleep = (title) => dom(`${rowJs} return !!(r && r.classList.contains('unloaded'));`, title);
+  // Schlafende Testseiten wecken: Adresse neu aufrufen (tabs.reload lädt bei schlafenden Tabs nur about:blank)
+  await ext("for (const t of await browser.tabs.query({})) if (t.discarded) await browser.tabs.update(t.id, { url: t.url }); return true;");
+  await waitFor(async () => (await webTabs()).every((t) => !t.discarded && t.status === 'complete' && t.url.startsWith(base)), 'Testseiten fertig geladen', 15000);
+  const titles = (await webTabs()).map((t) => t.title);
+  await setModeSettings({ sleepMode: 'listed', includeRules: [] });
+  await driver.get(`${url('popup/popup.html')}?windowId=${windowId}`);
+  await waitFor(() => dom(`return !document.getElementById('app').hidden && document.querySelectorAll('#list .tab').length > 0`), 'Übersicht im Modus Einschlussliste');
+  const [first, second] = titles;
+  check('Tab außerhalb der Einschlussliste: Zustand „Nicht auf der Einschlussliste“', (await rowState(first)) === 'Nicht auf der Einschlussliste', String(await rowState(first)));
+  await rowClick(first, 'unload');
+  await waitFor(() => rowHas(first, '.confirm'), 'Nachfrage offen');
+  check('Mond-Knopf außerhalb der Liste fragt erst nach',
+    (await dom(`${rowJs} return r.querySelector('.confirm-text').textContent;`, first)) === 'Nicht auf der Einschlussliste – trotzdem schlafen legen?');
+  await rowClick(first, 'cancel-unload');
+  await sleep(500);
+  check('„Abbrechen“: Tab bleibt aktiv, Nachfrage zu', !(await rowHas(first, '.confirm')) && !(await rowAsleep(first)));
+  await rowClick(first, 'unload');
+  await waitFor(() => rowHas(first, '[data-action=confirm-unload]'), 'Nachfrage erneut');
+  await rowClick(first, 'confirm-unload');
+  await waitFor(() => rowAsleep(first), 'nach Bestätigung schlafen gelegt');
+  check('„Schlafen legen“ in der Nachfrage legt den Tab schlafen', true);
+  await dom(`document.getElementById('btn-others').click()`);
+  await sleep(1000);
+  check('Ohne Einträge legt „Andere Tabs schlafen legen“ nichts schlafen', (await webTabs()).filter((t) => t.discarded).length === 1);
+  await setModeSettings({ includeRules: [{ domain: '127.0.0.1', mode: 'default' }] });
+  await waitFor(async () => (await rowState(second)) !== 'Nicht auf der Einschlussliste', 'Liste aktualisiert');
+  await rowClick(second, 'unload');
+  await waitFor(() => rowAsleep(second), 'ohne Nachfrage schlafen gelegt');
+  check('Tab von der Einschlussliste: Mond-Knopf legt ihn ohne Nachfrage schlafen', true);
+  await dom(`document.getElementById('btn-others').click()`);
+  await waitFor(async () => (await webTabs()).every((t) => t.discarded), 'alle Testseiten schlafen');
+  check('„Andere Tabs schlafen legen“ legt die Tabs von der Einschlussliste schlafen', true);
+  await setModeSettings({ sleepMode: 'all', includeRules: [] });
+
   // --- Seitenleiste ------------------------------------------------------------------------------
   console.log('\nSeitenleiste');
   await driver.get(url('sidebar/sidebar.html'));
   await waitFor(() => dom(`return document.querySelectorAll('#list .tab').length > 0`), 'Seitenleiste geladen');
   check('Seitenleiste listet die Tabs', (await dom(`return document.querySelectorAll('#list .tab').length`)) >= 5);
-  check('Zusammenfassung zeigt geladen/entladen/geschützt', /geladen · \d+ entladen · \d+ geschützt/.test(await dom(`return document.getElementById('summary').textContent`)));
+  check('Zusammenfassung zeigt aktiv/schlafend/geschützt', /aktiv · \d+ schlafend · \d+ geschützt/.test(await dom(`return document.getElementById('summary').textContent`)));
   const sideShield = '#list .tab:nth-child(1) .logo';
   await dom(`document.querySelector(arguments[0]).click()`, sideShield);
   await waitFor(() => dom(`return document.querySelector('#list .tab:nth-child(1)').classList.contains('kept')`), 'Rahmen durch Schutz');
@@ -265,7 +389,7 @@ try {
   await dom(`document.querySelector(arguments[0]).click()`, sideShield);
   await waitFor(() => dom(`return !document.querySelector('#list .tab:nth-child(1)').classList.contains('kept')`), 'Schutz aufgehoben');
   check('Erneuter Klick hebt den Schutz auf', true);
-  check('Entladene Tabs sind gedimmt markiert', (await dom(`return document.querySelectorAll('#list .tab.unloaded').length`)) >= 3);
+  check('Schlafende Tabs sind gedimmt markiert', (await dom(`return document.querySelectorAll('#list .tab.unloaded').length`)) >= 3);
   const before = await dom(`return document.querySelectorAll('#list .tab').length`);
   await driver.switchTo().newWindow('tab');
   const extra = await driver.getWindowHandle();

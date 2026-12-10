@@ -12,6 +12,7 @@ const KEY_PAUSE_RESTART = 'pauseUntilRestart';
 const KEY_INIT = 'initialized';
 const KEY_STARTUP_TICKS = 'startupTicks';
 const KEY_LAST_TICK = 'lastTickAt';
+const KEY_PAGE_STATE = 'pageStates'; // tabId -> gemerkter Zustand (Scrollen, Videos) bis zum Aufwachen
 
 export const PAUSE_KEY = 'pausedUntil'; // storage.local
 
@@ -167,21 +168,47 @@ export function setLastLeft(tabId, time) {
 export function forgetTab(tabId) {
   return serial(async () => {
     const key = String(tabId);
-    const [ids, noAuto, dirty, lastLeft] = await Promise.all([
+    const [ids, noAuto, dirty, lastLeft, pageStates] = await Promise.all([
       getProtectedIds(),
       sessionGet(KEY_NO_AUTO, []),
       sessionGet(KEY_DIRTY, {}),
       sessionGet(KEY_LAST_LEFT, {}),
+      sessionGet(KEY_PAGE_STATE, {}),
     ]);
     ids.delete(tabId);
     delete dirty[key];
     delete lastLeft[key];
+    delete pageStates[key];
     await browser.storage.session.set({
       [KEY_PROTECTED]: [...ids],
       [KEY_NO_AUTO]: noAuto.filter((id) => id !== tabId),
       [KEY_DIRTY]: dirty,
       [KEY_LAST_LEFT]: lastLeft,
+      [KEY_PAGE_STATE]: pageStates,
     });
+  });
+}
+
+// --- Zustand der Seite über das Schlafen (siehe pagestate.js) --------------------------------
+
+export function setPageState(tabId, saved) {
+  return serial(async () => {
+    const all = await sessionGet(KEY_PAGE_STATE, {});
+    all[String(tabId)] = saved;
+    await sessionSet(KEY_PAGE_STATE, all);
+  });
+}
+
+// Holt den gemerkten Zustand und vergisst ihn: er wird genau einmal wiederhergestellt.
+export async function takePageState(tabId) {
+  const key = String(tabId);
+  if (!(await sessionGet(KEY_PAGE_STATE, {}))[key]) return null; // der Normalfall, ohne Warteschlange
+  return serial(async () => {
+    const all = await sessionGet(KEY_PAGE_STATE, {});
+    const saved = all[key] || null;
+    delete all[key];
+    await sessionSet(KEY_PAGE_STATE, all);
+    return saved;
   });
 }
 

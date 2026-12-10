@@ -8,6 +8,7 @@ import {
   planUnloads,
   wantsNoAutoDiscard,
 } from './policy.js';
+import { savePageState } from './pagestate.js';
 import { loadSettings } from './settings.js';
 import * as state from './state.js';
 
@@ -34,6 +35,7 @@ export async function discardTabs(ids) {
   let count = 0;
   for (const id of ids) {
     try {
+      await savePageState(id); // Scrollposition und Videostelle fürs Aufwachen merken
       await browser.tabs.discard(id);
       count += 1;
     } catch (error) {

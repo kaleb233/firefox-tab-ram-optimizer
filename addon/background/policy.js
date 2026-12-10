@@ -10,7 +10,8 @@ export const REASONS = Object.freeze([
   'visible',
   'loading',
   'manual',
-  'site',
+  'site', // Modus "Alle Tabs": Ausnahmeliste "immer aktiv halten"
+  'notListed', // Modus "Nur Einschlussliste": Seite steht nicht auf der Einschlussliste
   'dirty',
   'sharing',
   'audible',
@@ -79,8 +80,24 @@ export function isSiteNever(url, rules) {
   return !!rule && rule.mode === 'never';
 }
 
+// Zwei Modi: "all" = alle Tabs schlafen ein, außer der Ausnahmeliste (siteRules); "listed" = nur Tabs von Seiten auf
+// der Einschlussliste (includeRules). Jede Liste gilt nur in ihrem Modus, beide bleiben beim Umschalten erhalten.
+export function isListedMode(settings) {
+  return settings.sleepMode === 'listed';
+}
+
+// Ausnahmeliste "immer aktiv halten" – wirkt nur im Modus "Alle Tabs".
+export function isSiteNeverFor(url, settings) {
+  return !isListedMode(settings) && isSiteNever(url, settings.siteRules);
+}
+
+// Eintrag der Einschlussliste für diese Adresse – nur im Modus "Nur Einschlussliste", sonst null.
+export function includeRuleFor(url, settings) {
+  return isListedMode(settings) ? matchSiteRule(url, settings.includeRules) : null;
+}
+
 export function timeoutMinutesFor(tab, settings) {
-  const rule = matchSiteRule(tab.url, settings.siteRules);
+  const rule = matchSiteRule(tab.url, isListedMode(settings) ? settings.includeRules : settings.siteRules);
   if (rule && rule.mode === 'timeout') return rule.timeoutMin;
   return settings.timeoutMin;
 }
@@ -124,7 +141,11 @@ export function protectionReason(tab, ctx) {
   if (inSplitView(tab) && ctx.activeSplitViewIds && ctx.activeSplitViewIds.has(tab.splitViewId)) return 'visible';
   if (tab.status === 'loading') return 'loading';
   if (ctx.protectedIds && ctx.protectedIds.has(tab.id)) return 'manual';
-  if (isSiteNever(tab.url, settings.siteRules)) return 'site';
+  if (isListedMode(settings)) {
+    if (!matchSiteRule(tab.url, settings.includeRules)) return 'notListed';
+  } else if (isSiteNever(tab.url, settings.siteRules)) {
+    return 'site';
+  }
   if (settings.exceptDirty && ctx.dirtyIds && ctx.dirtyIds.has(tab.id)) return 'dirty';
   if (settings.exceptSharing && isSharing(tab)) return 'sharing';
   if (settings.exceptAudible && tab.audible) return 'audible';
@@ -167,7 +188,8 @@ export function planUnloads(tabs, ctx) {
   return ids;
 }
 
-// "Alle anderen entladen": ohne Zeitlimit und auch während einer Pause, aber mit allen Schutzgründen.
+// "Alle anderen entladen": ohne Zeitlimit und auch während einer Pause, aber mit allen Schutzgründen – im Modus
+// "Nur Einschlussliste" also nur Tabs von der Liste.
 export function manualUnloadCandidates(tabs, ctx, keepTabId) {
   const unpaused = { ...ctx, paused: false };
   return tabs
@@ -179,7 +201,7 @@ export function manualUnloadCandidates(tabs, ctx, keepTabId) {
 export function wantsNoAutoDiscard(tab, ctx) {
   const settings = ctx.settings;
   if (ctx.protectedIds && ctx.protectedIds.has(tab.id)) return true;
-  if (isSiteNever(tab.url, settings.siteRules)) return true;
+  if (isSiteNeverFor(tab.url, settings)) return true;
   return !!(settings.exceptDirty && ctx.dirtyIds && ctx.dirtyIds.has(tab.id));
 }
 
@@ -194,9 +216,10 @@ export const TITLE_PREFIX = '\u25CF ';
 export const FRAME_HOOK = '\u2060'; // unsichtbares Zeichen, an dem userChrome.css markierte Tabs erkennt
 export const GROUP_COLORS = Object.freeze(['grey', 'blue', 'red', 'yellow', 'green', 'pink', 'purple', 'cyan', 'orange']);
 
-// Markiert werden dauerhaft geschützte Tabs: von Hand geschützt oder Seiten-Regel "nie entladen".
+// Markiert werden dauerhaft geschützte Tabs: von Hand geschützt oder Ausnahmeliste "immer aktiv halten"
+// (nur im Modus "Alle Tabs" – im Modus "Nur Einschlussliste" bleiben ohnehin alle anderen Tabs aktiv).
 export function isMarked(tab, settings, protectedIds) {
-  return !!(protectedIds && protectedIds.has(tab.id)) || isSiteNever(tab.url, settings.siteRules);
+  return !!(protectedIds && protectedIds.has(tab.id)) || isSiteNeverFor(tab.url, settings);
 }
 
 // Was das Content-Script an einem markierten Tab tun soll; null, wenn nichts davon eingeschaltet ist.
