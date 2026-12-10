@@ -1,0 +1,20 @@
+{
+  "name": "firefox-tab-ram-optimizer",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Firefox-Addon: entlädt ungenutzte Tabs und lässt ausgewählte Tabs geladen",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "lint": "web-ext lint --source-dir addon",
+    "start": "web-ext run --source-dir addon --browser-console",
+    "build": "web-ext build --source-dir addon --artifacts-dir dist --overwrite-dest",
+    "sign": "web-ext sign --source-dir addon --artifacts-dir dist --channel unlisted",
+    "test:ui": "node tools/ui-check.mjs",
+    "shots": "node tools/real-shots.mjs out light"
+  },
+  "devDependencies": {
+    "web-ext": "^10.9.0",
+    "selenium-webdriver": "^4.51.0"
+  }
+}

@@ -1,0 +1,97 @@
+# RAM Optimizer (Arbeitstitel)
+
+Firefox-Addon gegen wachsenden Speicherverbrauch: Es entlädt Tabs, die eine einstellbare Zeit nicht
+benutzt wurden, lässt wichtige Tabs geladen und markiert sie sichtbar.
+
+## Funktionen
+
+**Entladen**
+- Nach einstellbarer Zeit seit der letzten Nutzung (Standard 30 Min., auch „nie automatisch“)
+- Nie automatisch entladen: sichtbarer Tab je Fenster (auch in geteilter Ansicht), ladende Tabs und –
+  einzeln abschaltbar – Tabs mit ungespeicherten Eingaben, Kamera/Mikrofon/Bildschirmfreigabe, Ton, angepinnte Tabs
+- Seiten-Regeln: „nie entladen“ oder eigenes Zeitlimit, gilt für Domain und Subdomains
+
+**Tabs schützen**
+- Klick auf das Schild in der Symbolleiste öffnet die Übersicht mit dem Knopf „Diesen Tab nicht entladen“
+- Schneller: Rechtsklick auf das Schild („Diesen Tab nicht entladen“), Rechtsklick auf einen Tab („Nicht entladen“)
+  oder Alt+Umschalt+P. In den Einstellungen lässt sich der Klick auf „Schutz umschalten“ umstellen.
+- Geschützte Tabs sind auch vor Firefox' eigenem Entladen sicher; der Schutz bleibt über Neustarts erhalten
+- Rechtsklick auf das Schild außerdem: alle anderen Tabs entladen, Pause (1 Std. / bis zum Neustart), Einstellungen
+
+**Markierung geschützter Tabs** (in den Einstellungen wählbar, kombinierbar)
+- Ring ums Tab-Logo (Standard), Punkt am Logo, Zeichen „●“ vor dem Titel
+- Firefox-Tabgruppe „Aktiv“, Farbe des ausgewählten Tabs (Theme)
+- Echter Rahmen um den Tab per `userChrome.css` – einmalige Einrichtung, Anleitung und CSS zum Kopieren
+  in den Einstellungen
+- Eigene Tab-Liste in der Seitenleiste: beim Überfahren eines Logos erscheint ein Schild zum Schützen
+
+**Zusatzfunktionen**
+- Höchstzahl geladener Tabs (die am längsten ungenutzten zuerst entladen)
+- Geschützte Tabs im Leerlauf neu laden (setzt über Tage gewachsene Mail-/Chat-Seiten zurück)
+- Neustart-Erinnerung nach X Tagen Laufzeit
+
+Ein reines Addon kann den Arbeitsspeicher nicht messen (Firefox bietet Erweiterungen dafür keine
+Schnittstelle). Statt einer Speicherschwelle begrenzt deshalb die Höchstzahl geladener Tabs den Verbrauch.
+
+Deutsch und Englisch.
+
+## Entwicklung
+
+Voraussetzungen: Node.js 20+ und Firefox 140+.
+
+```sh
+npm install      # einmalig
+npm test         # Tests: Entscheidungslogik, Zustandstexte, Übersetzungen
+npm run lint     # Prüfung wie bei addons.mozilla.org
+npm start        # Firefox mit eigenem Testprofil und temporär installiertem Addon
+npm run build    # ZIP für die Signierung nach dist/
+```
+
+### Oberflächentests
+
+```sh
+npm run test:ui                                  # Funktionstest aller Oberflächen (unsichtbarer Firefox); VISIBLE=1 für sichtbar
+npm run shots                                    # echte Bildschirmfotos (hell) nach out/: Übersicht, Seitenleiste, Einstellungen
+node tools/real-shots.mjs out/x dark             # dunkel; TABS=20 für viele Tabs, LOCALE=en für Englisch
+node tools/real-overlay.mjs out light            # Übersicht + Firefox-Menü ☰ zum Vergleich
+```
+
+Die Foto-Werkzeuge öffnen einen sichtbaren Firefox mit eigenem Profil, holen ihn in den Vordergrund
+(`tools/topmost.ps1`) und setzen den Mauszeiger (`tools/mouse.ps1`) – währenddessen nicht klicken.
+Unter Windows zeigen die Ecken jedes Addon-Popups einen etwas dunkleren Saum als Firefox' eigenes Menü
+(auch bei uBlock Origin und Bitwarden); das kommt von Firefox, nicht vom CSS des Addons.
+
+Ohne `npm start`: `about:debugging#/runtime/this-firefox` öffnen, „Temporäres Add-on laden …“ und
+`addon/manifest.json` auswählen. Temporäre Add-ons sind nach einem Neustart von Firefox wieder weg; ihre
+Einstellungen bleiben nur erhalten, wenn in `about:config` `extensions.webextensions.keepStorageOnUninstall`
+auf `true` steht.
+
+### Signieren (später; nur für dich, nicht öffentlich gelistet)
+
+Mit API-Schlüsseln von addons.mozilla.org (Entwicklerbereich → „API-Schlüssel verwalten“) in deinem
+Terminal (PowerShell), nie im Repo speichern:
+
+```powershell
+$env:WEB_EXT_API_KEY = "user:..."; $env:WEB_EXT_API_SECRET = "..."; npm run sign
+```
+
+Die signierte `.xpi` landet in `dist/` und lässt sich in Firefox dauerhaft installieren. Die Add-on-ID
+(`ram-optimizer@kaleb233`) sollte sich danach nicht mehr ändern, sonst gilt es als neues Add-on.
+
+## Aufbau
+
+```
+addon/
+  manifest.json
+  background/   main.js (Events), policy.js (reine Logik), settings.js, state.js, unloader.js,
+                ui.js (Symbol, Menüs), markers.js (Markierungen), extras.js
+  content/      content.js (ungespeicherte Eingaben, Logo-/Titel-Markierung)
+  popup/        Übersicht (Linksklick auf das Schild)
+  options/      Einstellungen (eigener Tab)
+  sidebar/      Tab-Liste in der Seitenleiste
+  shared/       ui.css (Farben/Formen hell+dunkel), page.js (Hilfen), rowstate.js (Zustandstexte),
+                i18n.js
+  _locales/     de, en
+tests/          Tests (node --test): Logik, Zustandstexte, gleiche Schlüssel in beiden Sprachen
+tools/          Oberflächentest (ui-check.mjs) und echte Bildschirmfotos (real-shots.mjs, real-overlay.mjs)
+```

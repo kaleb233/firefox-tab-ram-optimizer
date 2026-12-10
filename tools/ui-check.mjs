@@ -1,0 +1,335 @@
+// Funktionstest der Oberflächen in einem echten Firefox: lädt Übersicht, Einstellungen und Seitenleiste als Tabs
+// (moz-extension://…), bedient sie wie ein Nutzer und prüft Speicherwerte und Antworten des Hintergrunds.
+// Aufruf: node tools/ui-check.mjs            (unsichtbar)      VISIBLE=1 node tools/ui-check.mjs   (sichtbar)
+// Die Prüfung des Aussehens passiert über tools/real-shots.mjs; hier geht es nur um Verhalten und Konsolenfehler.
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import http from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { Builder } from 'selenium-webdriver';
+import firefox from 'selenium-webdriver/firefox.js';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const root = path.resolve(here, '..');
+const ADDON_ID = JSON.parse(fs.readFileSync(path.join(root, 'addon', 'manifest.json'), 'utf8')).browser_specific_settings.gecko.id;
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+const buildDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ram-optimizer-check-'));
+execFileSync(process.execPath, [path.join(root, 'node_modules', 'web-ext', 'bin', 'web-ext.js'), 'build',
+  '--source-dir', path.join(root, 'addon'), '--artifacts-dir', buildDir, '--overwrite-dest', '--filename', 'addon.zip'], { stdio: 'ignore' });
+
+const server = http.createServer((req, res) => {
+  if (req.url === '/boom') {
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+    res.end(`<!doctype html><title>boom</title><script>throw new Error('ram-optimizer-probe-throw');</script>`);
+    return;
+  }
+  const n = req.url.slice(1);
+  res.writeHead(/^\d+$/.test(n) ? 200 : 404, { 'content-type': 'text/html; charset=utf-8' });
+  res.end(`<!doctype html><meta charset="utf-8"><title>Seite ${n}</title><h1>Seite ${n}</h1>`);
+});
+await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+const base = `http://127.0.0.1:${server.address().port}`;
+
+let results = [];
+function check(name, ok, detail = '') {
+  results.push({ name, ok: !!ok, t: Date.now() });
+  console.log(`${ok ? '✔' : '✖'} ${name}${ok || !detail ? '' : `  → ${detail}`}`);
+}
+
+let options = new firefox.Options().addArguments('-no-remote', '-new-instance').setPreference('intl.locale.requested', 'de')
+  .setPreference('extensions.webextOptionalPermissionPrompts', false);
+if (!process.env.VISIBLE) options = options.addArguments('-headless');
+const driver = await new Builder().forBrowser('firefox').setFirefoxOptions(options)
+  .setFirefoxService(new firefox.ServiceBuilder().addArguments('--allow-system-access')).build();
+const chrome = async (script, ...args) => {
+  await driver.setContext('chrome');
+  try { return await driver.executeScript(script, ...args); } finally { await driver.setContext('content'); }
+};
+// Code im Kontext einer Addon-Seite ausführen (hat browser.*)
+const ext = (source, ...args) => driver.executeAsyncScript(
+  `const done = arguments[arguments.length - 1]; (async () => { ${source} })().then(done, (e) => done({ __error: String(e && e.stack || e) }));`, ...args);
+const dom = (source, ...args) => driver.executeScript(source, ...args);
+async function waitFor(fn, what, timeout = 6000) {
+  const end = Date.now() + timeout;
+  let last;
+  while (Date.now() < end) {
+    try { last = await fn(); if (last) return last; } catch (e) { last = e; }
+    await sleep(150);
+  }
+  throw new Error(`Zeitüberschreitung: ${what} (${last && last.message ? last.message : JSON.stringify(last)})`);
+}
+const settingsNow = () => ext(`return (await browser.storage.local.get('settings')).settings;`);
+const setValue = (selector, value, events = ['input', 'change']) => dom(
+  `const el = document.querySelector(arguments[0]); el.value = arguments[1]; for (const e of arguments[2]) el.dispatchEvent(new Event(e, { bubbles: true }));`, selector, value, events);
+
+try {
+  await driver.installAddon(path.join(buildDir, 'addon.zip'), true);
+  await sleep(1500);
+  const host = await chrome('return WebExtensionPolicy.getByID(arguments[0]).mozExtensionHostname;', ADDON_ID);
+  const url = (page) => `moz-extension://${host}/${page}`;
+
+  // Webtabs
+  await driver.get(`${base}/1`);
+  const web = [await driver.getWindowHandle()];
+  for (let i = 2; i <= 4; i++) {
+    await driver.switchTo().newWindow('tab');
+    await driver.get(`${base}/${i}`);
+    web.push(await driver.getWindowHandle());
+  }
+  await driver.switchTo().newWindow('tab');
+  const ui = await driver.getWindowHandle();
+
+  // --- Einstellungsseite ----------------------------------------------------------------------
+  console.log('\nEinstellungsseite');
+  await driver.get(url('options/options.html'));
+  // console.error der Hintergrundseite mitschreiben (erreicht die Konsole des Elternprozesses nicht)
+  await ext(`const bg = await browser.runtime.getBackgroundPage(); bg.__errs = []; const orig = bg.console.error; bg.console.error = (...a) => { bg.__errs.push({ t: Date.now(), text: a.map(String).join(' ') }); return orig.apply(bg.console, a); }; return true;`);
+  await waitFor(() => dom(`return document.querySelectorAll('select#timeout-preset option').length > 0`), 'Optionen geladen');
+  check('Sprache: deutsche Texte', (await dom(`return document.querySelector('h1').textContent`)) === 'Einstellungen');
+  check('Zugriff auf Webseiten erteilt (Selenium-Installation)', (await dom(`return document.getElementById('access-status').textContent`)).includes('erteilt'));
+
+  await setValue('#timeout-preset', '60', ['change']);
+  await waitFor(async () => (await settingsNow()).timeoutMin === 60, 'timeoutMin = 60');
+  check('Zeitlimit „1 Std.“ gespeichert', true);
+  await setValue('#timeout-preset', 'custom', ['change']);
+  check('„Eigener Wert“ zeigt das Zahlenfeld', await dom(`return !document.getElementById('timeout-custom').hidden`));
+  await setValue('#timeout-custom', '', ['input']);
+  await sleep(500);
+  check('Leeres Zahlenfeld wird nicht gespeichert', (await settingsNow()).timeoutMin === 60);
+  await setValue('#timeout-custom', '99999', ['input', 'change']);
+  await waitFor(async () => (await settingsNow()).timeoutMin === 10080, 'auf 10080 geklemmt');
+  check('Zu großer Wert wird auf 10080 Minuten geklemmt', (await dom(`return document.getElementById('timeout-custom').value`)) === '10080');
+  await setValue('#timeout-custom', '4', ['input']);
+  await sleep(500);
+  check('Zwischenwert beim Tippen wird nicht gespeichert (würde sonst sofort entladen)', (await settingsNow()).timeoutMin === 10080);
+  await setValue('#timeout-custom', '45', ['input', 'change']);
+  await waitFor(async () => (await settingsNow()).timeoutMin === 45, 'timeoutMin = 45');
+  check('Eigener Wert 45 Minuten beim Verlassen des Feldes gespeichert', true);
+  await setValue('#timeout-preset', '0', ['change']);
+  await waitFor(async () => (await settingsNow()).timeoutMin === 0, 'timeoutMin = 0');
+  check('„Nie automatisch“ speichert 0', true);
+  await setValue('#timeout-preset', '30', ['change']);
+
+  await dom(`document.getElementById('s-exceptPinned').click()`);
+  await waitFor(async () => (await settingsNow()).exceptPinned === false, 'exceptPinned aus');
+  check('Ausnahme „Angepinnte Tabs“ ausschaltbar', true);
+  await dom(`document.getElementById('s-exceptPinned').click()`);
+
+  // Seiten-Regeln
+  await setValue('#add-domain', 'https://www.Example.com/pfad?x=1', ['input']);
+  await dom(`document.getElementById('rule-add').requestSubmit()`);
+  await waitFor(async () => (await settingsNow()).siteRules.some((r) => r.domain === 'www.example.com' && r.mode === 'never'), 'Regel angelegt');
+  check('Regel anlegen: Adresse wird zur Domain normalisiert', true);
+  check('Regel erscheint in der Liste', (await dom(`return document.querySelectorAll('#rules .rule').length`)) === 1);
+  await setValue('#add-domain', '???', ['input']);
+  await dom(`document.getElementById('rule-add').requestSubmit()`);
+  check('Ungültige Domain: Fehlermeldung, nichts gespeichert',
+    (await dom(`return !document.getElementById('add-error').hidden`)) && (await settingsNow()).siteRules.length === 1);
+  await setValue('#add-domain', '', ['input']);
+  await setValue('#rules .rule .mode', 'timeout', ['change']);
+  await waitFor(async () => (await settingsNow()).siteRules[0].mode === 'timeout', 'Regel auf Zeitlimit');
+  check('Regel auf „Eigenes Zeitlimit“ umstellen (Standard 60 Min.)', (await settingsNow()).siteRules[0].timeoutMin === 60);
+  await setValue('#rules .rule .minutes', '15', ['input', 'change']);
+  await waitFor(async () => (await settingsNow()).siteRules[0].timeoutMin === 15, 'Regel 15 Min.');
+  check('Zeitlimit der Regel ändern', true);
+  await setValue('#rules .rule .domain', 'beispiel.de', ['change']);
+  await waitFor(async () => (await settingsNow()).siteRules[0].domain === 'beispiel.de', 'Domain umbenannt');
+  check('Domain einer Regel ändern', (await settingsNow()).siteRules.length === 1);
+  await dom(`document.querySelector('#rules .rule [data-role=delete]').click()`);
+  await waitFor(async () => (await settingsNow()).siteRules.length === 0, 'Regel gelöscht');
+  check('Regel löschen', (await dom(`return document.querySelectorAll('#rules .rule').length`)) === 0);
+
+  // Markierung
+  await dom(`document.querySelector('.swatch[data-color="#0061e0"]').click()`);
+  await waitFor(async () => (await settingsNow()).markColor === '#0061e0', 'Akzentfarbe');
+  check('Akzentfarbe aus den Vorschlägen wählen', true);
+  check('Anleitungs-CSS übernimmt die Akzentfarbe', (await dom(`return document.getElementById('frame-css').textContent`)).includes('#0061e0'));
+  check('Anleitungs-CSS enthält das unsichtbare Zeichen \\2060', (await dom(`return document.getElementById('frame-css').textContent`)).includes('"\\2060"'));
+  await setValue('#color-custom', '#123456', ['input', 'change']);
+  await waitFor(async () => (await settingsNow()).markColor === '#123456', 'freie Farbe');
+  check('Freie Akzentfarbe wählen', true);
+  await dom(`document.querySelector('.swatch[data-color="#1a7f37"]').click()`);
+  check('Tabgruppe ist standardmäßig aus', (await dom(`return document.getElementById('s-markGroup').checked`)) === false);
+  await dom(`document.getElementById('s-markDot').click()`);
+  await waitFor(async () => (await settingsNow()).markDot === true, 'markDot');
+  await dom(`document.getElementById('s-markDot').click()`);
+  check('Markierung „Punkt am Tab-Logo“ schaltbar', true);
+
+  // Zusatzfunktionen + Bedienung
+  check('Zahlenfelder der Zusatzfunktionen sind bei ausgeschaltetem Schalter gesperrt', await dom(`return document.getElementById('s-maxLoaded').disabled`));
+  await dom(`document.getElementById('s-maxLoadedEnabled').click()`);
+  await waitFor(() => dom(`return !document.getElementById('s-maxLoaded').disabled`), 'Feld freigegeben');
+  await setValue('#s-maxLoaded', '', ['input']);
+  await setValue('#s-maxLoaded', '', ['change']);
+  check('Leeres Feld wird beim Verlassen auf den gespeicherten Wert zurückgesetzt', (await dom(`return document.getElementById('s-maxLoaded').value`)) === '10');
+  await setValue('#s-maxLoaded', '1', ['input']);
+  await sleep(500);
+  check('Höchstzahl: Zwischenwert „1“ beim Tippen wird nicht gespeichert', (await settingsNow()).maxLoaded === 10);
+  await setValue('#s-maxLoaded', '7', ['input', 'change']);
+  await waitFor(async () => (await settingsNow()).maxLoaded === 7, 'maxLoaded = 7');
+  check('Höchstzahl geladener Tabs speichern', (await settingsNow()).maxLoadedEnabled === true);
+  await dom(`document.getElementById('s-maxLoadedEnabled').click()`);
+  await dom(`document.querySelector('input[name=actionClick][value=toggle]').click()`);
+  await waitFor(async () => (await settingsNow()).actionClick === 'toggle', 'actionClick toggle');
+  check('Klick auf das Symbol: „Tab sofort schützen“ wählen', true);
+  await dom(`document.querySelector('input[name=actionClick][value=overview]').click()`);
+  await waitFor(async () => (await settingsNow()).actionClick === 'overview', 'actionClick overview');
+  const shortcuts = await dom(`return [...document.querySelectorAll('#shortcuts li')].map((li) => li.textContent.trim())`);
+  check('Tastenkürzel werden angezeigt', shortcuts.length === 2 && shortcuts[0].includes('Alt'), JSON.stringify(shortcuts));
+
+  // --- Übersicht ---------------------------------------------------------------------------------
+  console.log('\nÜbersicht (Popup)');
+  const windowId = await ext(`return (await browser.windows.getCurrent()).id;`);
+  const tabTotal = await ext(`return (await browser.tabs.query({ windowId: (await browser.windows.getCurrent()).id })).length;`);
+  await driver.get(`${url('popup/popup.html')}?windowId=${windowId}`);
+  await waitFor(() => dom(`return !document.getElementById('app').hidden && document.querySelectorAll('#list .tab').length > 0`), 'Übersicht geladen');
+  check('Liste zeigt alle Tabs des Fensters', (await dom(`return document.querySelectorAll('#list .tab').length`)) === tabTotal, `${await dom(`return document.querySelectorAll('#list .tab').length`)} statt ${tabTotal}`);
+  check('Zahlen oben stimmen mit der Liste überein',
+    (await dom(`return Number(document.getElementById('n-loaded').textContent) + Number(document.getElementById('n-unloaded').textContent)`)) === tabTotal);
+  const rowCount = () => dom(`return document.querySelectorAll('#list .tab').length`);
+  const firstProtect = `#list .tab:nth-child(1) [data-action=protect]`;
+  check('Schild-Knopf der ersten Zeile ist nicht gedrückt', (await dom(`return document.querySelector(arguments[0]).getAttribute('aria-pressed')`, firstProtect)) === 'false');
+  await dom(`document.querySelector(arguments[0]).click()`, firstProtect);
+  await waitFor(() => dom(`return document.querySelector(arguments[0]).getAttribute('aria-pressed') === 'true'`, firstProtect), 'Schutz gesetzt');
+  check('Tab in der Liste schützen', true);
+  check('Zeile zeigt „Von dir geschützt“', (await dom(`return document.querySelector('#list .tab:nth-child(1) .tab-state').textContent`)) === 'Von dir geschützt');
+  check('Zahl „Geschützt“ steigt auf 1', (await dom(`return document.getElementById('n-kept').textContent`)) === '1');
+  await dom(`document.querySelector(arguments[0]).click()`, firstProtect);
+  await waitFor(() => dom(`return document.querySelector(arguments[0]).getAttribute('aria-pressed') === 'false'`, firstProtect), 'Schutz aufgehoben');
+  check('Schutz in der Liste aufheben', true);
+
+  await dom(`document.querySelector('#list .tab:nth-child(2) [data-action=unload]').click()`);
+  await waitFor(() => dom(`return document.querySelector('#list .tab:nth-child(2)').classList.contains('unloaded')`), 'Tab entladen');
+  check('„Jetzt entladen“ entlädt den Tab (Zeile wird gedimmt, Zustand „Entladen“)',
+    (await dom(`return document.querySelector('#list .tab:nth-child(2) .tab-state').textContent`)) === 'Entladen');
+
+  await dom(`document.getElementById('btn-pause').click()`);
+  await waitFor(() => dom(`return !document.getElementById('btn-resume').hidden`), 'Pause aktiv');
+  check('„1 Std. pausieren“ zeigt „Pausiert bis …“ und „Fortsetzen“', /^Pausiert bis \d\d:\d\d$/.test(await dom(`return document.getElementById('pause-text').textContent`)));
+  await dom(`document.getElementById('btn-resume').click()`);
+  await waitFor(() => dom(`return document.getElementById('btn-resume').hidden`), 'Pause beendet');
+  await dom(`document.getElementById('btn-pause-restart').click()`);
+  await waitFor(() => dom(`return !document.getElementById('btn-resume').hidden`), 'Pause bis Neustart');
+  check('„Bis Neustart“ pausiert', (await dom(`return document.getElementById('pause-text').textContent`)) === 'Pausiert bis zum Neustart');
+  await dom(`document.getElementById('btn-resume').click()`);
+  await waitFor(() => dom(`return document.getElementById('btn-resume').hidden`), 'Fortgesetzt');
+  check('„Fortsetzen“ beendet die Pause', true);
+
+  await dom(`document.getElementById('btn-others').click()`);
+  await waitFor(() => dom(`return document.querySelectorAll('#list .tab.unloaded').length >= 3`), 'andere Tabs entladen');
+  check('„Andere Tabs entladen“ entlädt die übrigen Tabs', (await dom(`return document.getElementById('others-label').textContent`)).includes('entladen'));
+  check('Aktiver Tab (die Übersicht selbst) bleibt geladen', (await dom(`return !document.querySelector('#list .tab.active').classList.contains('unloaded')`)));
+  check('Aktiver Tab zeigt, was nach dem Verlassen gilt', (await dom(`return document.querySelector('#list .tab.active .tab-state').textContent`)).startsWith('Danach:'));
+
+  await dom(`document.getElementById('all-windows').click()`);
+  await waitFor(async () => (await settingsNow()).overviewAllWindows === true, 'alle Fenster');
+  check('Schalter „Alle Fenster“ speichert overviewAllWindows', true);
+  await dom(`document.getElementById('all-windows').click()`);
+  await waitFor(async () => (await settingsNow()).overviewAllWindows === false, 'alle Fenster aus');
+  check('Liste hat nach dem Umschalten wieder alle Zeilen des Fensters', (await rowCount()) === tabTotal);
+
+  // --- Seitenleiste ------------------------------------------------------------------------------
+  console.log('\nSeitenleiste');
+  await driver.get(url('sidebar/sidebar.html'));
+  await waitFor(() => dom(`return document.querySelectorAll('#list .tab').length > 0`), 'Seitenleiste geladen');
+  check('Seitenleiste listet die Tabs', (await dom(`return document.querySelectorAll('#list .tab').length`)) >= 5);
+  check('Zusammenfassung zeigt geladen/entladen/geschützt', /geladen · \d+ entladen · \d+ geschützt/.test(await dom(`return document.getElementById('summary').textContent`)));
+  const sideShield = '#list .tab:nth-child(1) .logo';
+  await dom(`document.querySelector(arguments[0]).click()`, sideShield);
+  await waitFor(() => dom(`return document.querySelector('#list .tab:nth-child(1)').classList.contains('kept')`), 'Rahmen durch Schutz');
+  check('Klick auf das Schild schützt den Tab (Rahmen erscheint)', true);
+  await dom(`document.querySelector(arguments[0]).click()`, sideShield);
+  await waitFor(() => dom(`return !document.querySelector('#list .tab:nth-child(1)').classList.contains('kept')`), 'Schutz aufgehoben');
+  check('Erneuter Klick hebt den Schutz auf', true);
+  check('Entladene Tabs sind gedimmt markiert', (await dom(`return document.querySelectorAll('#list .tab.unloaded').length`)) >= 3);
+  const before = await dom(`return document.querySelectorAll('#list .tab').length`);
+  await driver.switchTo().newWindow('tab');
+  const extra = await driver.getWindowHandle();
+  await driver.get(`${base}/9`);
+  await sleep(1500); // dem Hintergrund Zeit lassen (öffnen+sofort schließen löst eine bekannte Wettlaufsituation in der Logik aus)
+  await driver.switchTo().window(ui);
+  await waitFor(async () => (await dom(`return document.querySelectorAll('#list .tab').length`)) === before + 1, 'neuer Tab erscheint');
+  check('Seitenleiste aktualisiert sich bei neuen Tabs', true);
+  await driver.switchTo().window(extra);
+  await sleep(1000);
+  await driver.close();
+  await driver.switchTo().window(ui);
+  await waitFor(async () => (await dom(`return document.querySelectorAll('#list .tab').length`)) === before, 'Tab verschwindet');
+  check('… und beim Schließen von Tabs', true);
+
+  // --- Berechtigungen (echte Klicks = Nutzergeste) -------------------------------------------------
+  console.log('\nBerechtigungen');
+  await driver.get(url('options/options.html'));
+  await waitFor(() => dom(`return document.querySelectorAll('select#timeout-preset option').length > 0`), 'Optionen neu geladen');
+  const click = async (selector) => (await driver.findElement({ css: selector })).click();
+  await click('#s-markGroup');
+  await waitFor(async () => (await settingsNow()).markGroup === true, 'markGroup an');
+  check('Tabgruppe einschalten fragt die Berechtigung an und speichert', await ext(`return await browser.permissions.contains({ permissions: ['tabGroups'] });`));
+  check('Schalter bleibt nach dem Neuzeichnen an', await dom(`return document.getElementById('s-markGroup').checked`));
+  await click('#s-markGroup');
+  await waitFor(async () => (await settingsNow()).markGroup === false, 'markGroup aus');
+  check('Tabgruppe ausschalten', true);
+
+  await ext(`await browser.permissions.remove({ origins: ['<all_urls>'] });`);
+  await driver.get(url('options/options.html'));
+  await waitFor(() => dom(`return document.getElementById('access-status').textContent.length > 0`), 'Zugriffsstatus');
+  check('Ohne Zugriff: Status „Zugriff fehlt“ und Knopf sichtbar',
+    (await dom(`return document.getElementById('access-status').textContent`)).includes('fehlt') && (await dom(`return !document.getElementById('btn-access').hidden`)));
+  await driver.get(`${url('popup/popup.html')}?windowId=${windowId}`);
+  await waitFor(() => dom(`return !document.getElementById('app').hidden`), 'Übersicht ohne Zugriff');
+  check('Ohne Zugriff: Übersicht zeigt den Hinweis', await dom(`return !document.getElementById('notice').hidden`));
+  await click('#btn-allow');
+  await waitFor(() => dom(`return document.getElementById('notice').hidden`), 'Hinweis verschwindet');
+  check('„Erlauben“ in der Übersicht erteilt den Zugriff', await ext(`return await browser.permissions.contains({ origins: ['<all_urls>'] });`));
+  await ext(`await browser.permissions.remove({ origins: ['<all_urls>'] });`);
+  await driver.get(url('options/options.html'));
+  await waitFor(() => dom(`return !document.getElementById('btn-access').hidden`), 'Knopf sichtbar');
+  await click('#btn-access');
+  await waitFor(() => dom(`return document.getElementById('access-status').textContent.includes('erteilt')`), 'Zugriff erteilt');
+  check('„Zugriff erlauben“ in den Einstellungen erteilt den Zugriff und der Status wechselt', true);
+
+  if (process.env.VISIBLE) {
+    await click('#btn-sidebar');
+    const open = await waitFor(() => chrome(`return !document.getElementById('sidebar-box').hidden && SidebarController.currentID;`), 'Seitenleiste offen').catch(() => false);
+    check('„Seitenleiste öffnen“ öffnet die Seitenleiste', !!open, String(open));
+  }
+
+  // --- Konsolenfehler -----------------------------------------------------------------------------
+  console.log('\nKonsole');
+  // Probe: eine Seite wirft absichtlich einen Fehler – der Detektor muss ihn sehen, sonst beweist "keine Fehler" nichts.
+  await driver.switchTo().newWindow('tab');
+  await driver.get(`${base}/boom`);
+  await sleep(800);
+  const problems = await chrome(`
+    const out = [];
+    try {
+      for (const m of Services.console.getMessageArray() || []) {
+        const text = String(m.message || m.errorMessage || '');
+        if (/^\\[JavaScript Error:/.test(text) && /moz-extension|ram-optimizer/.test(text)) out.push(text.replace(/\\s+/g, ' ').slice(0, 300));
+      }
+    } catch (e) { out.push('Konsolendienst nicht lesbar: ' + e); }
+    return out;`);
+  const warnings = await chrome(`
+    return (Services.console.getMessageArray() || []).map((m) => String(m.message || m.errorMessage || ''))
+      .filter((t) => /^\\[JavaScript Warning:/.test(t) && /moz-extension/.test(t)).map((t) => t.replace(/\\s+/g, ' ').slice(0, 300));`);
+  if (warnings.length) console.log('  Hinweis, Warnungen von Addon-Seiten:\n   ' + warnings.join('\n   '));
+  await driver.switchTo().window(ui);
+  const bgErrors = await ext(`const bg = await browser.runtime.getBackgroundPage(); return bg.__errs === undefined ? null : bg.__errs;`);
+  check('Konsolen-Detektor sieht einen absichtlich geworfenen Fehler', problems.some((p) => p.includes('ram-optimizer-probe-throw')), problems.join(' | '));
+  const real = problems.filter((p) => !p.includes('ram-optimizer-probe'));
+  check('Keine Fehler in der Konsole der Addon-Seiten', real.length === 0, real.join(' | '));
+  const where = (Array.isArray(bgErrors) ? bgErrors : []).map((e) => `${e.text} – nach „${[...results].reverse().find((r) => r.t <= e.t)?.name ?? 'Start'}“`);
+  check('Hintergrund hat kein console.error geschrieben', Array.isArray(bgErrors) && bgErrors.length === 0, bgErrors === null ? 'Hintergrundseite wurde neu gestartet (Hook weg)' : where.join(' | '));
+} catch (error) {
+  check('Test lief durch', false, error.stack || error.message);
+} finally {
+  await driver.quit();
+  server.close();
+  fs.rmSync(buildDir, { recursive: true, force: true });
+  const failed = results.filter((r) => !r.ok).length;
+  console.log(`\n${results.length - failed} von ${results.length} Prüfungen bestanden${failed ? `, ${failed} FEHLGESCHLAGEN` : ''}`);
+  process.exitCode = failed ? 1 : 0;
+}

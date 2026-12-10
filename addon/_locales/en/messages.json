@@ -1,0 +1,543 @@
+{
+  "extName": {
+    "message": "RAM Optimizer"
+  },
+  "extDescription": {
+    "message": "Unloads tabs you haven't used for a while, keeps the tabs you choose loaded and protects unsaved input."
+  },
+  "actionTitle": {
+    "message": "Keep this tab loaded"
+  },
+  "actionTitleProtected": {
+    "message": "This tab stays loaded. Click to allow unloading again."
+  },
+  "actionTitleSite": {
+    "message": "This site is never unloaded (site rule)."
+  },
+  "actionTitleOverview": {
+    "message": "Open overview"
+  },
+  "cmdToggleProtection": {
+    "message": "Keep the current tab loaded (on/off)"
+  },
+  "cmdUnloadOthers": {
+    "message": "Unload all other tabs in this window"
+  },
+  "menuKeepLoaded": {
+    "message": "Keep loaded"
+  },
+  "menuUnloadNow": {
+    "message": "Unload now"
+  },
+  "menuUnloadOthers": {
+    "message": "Unload all other tabs"
+  },
+  "menuSiteNever": {
+    "message": "Never unload “$DOMAIN$”",
+    "placeholders": {
+      "domain": {
+        "content": "$1"
+      }
+    }
+  },
+  "menuSiteNeverGeneric": {
+    "message": "Never unload this site"
+  },
+  "menuOverview": {
+    "message": "Open overview"
+  },
+  "menuPause1h": {
+    "message": "Pause for 1 hour"
+  },
+  "menuPauseRestart": {
+    "message": "Pause until restart"
+  },
+  "menuResume": {
+    "message": "Resume unloading"
+  },
+  "menuOptions": {
+    "message": "Settings"
+  },
+  "durMinutes": {
+    "message": "$M$ min",
+    "placeholders": {
+      "m": {
+        "content": "$1"
+      }
+    }
+  },
+  "durHours": {
+    "message": "$H$ h",
+    "placeholders": {
+      "h": {
+        "content": "$1"
+      }
+    }
+  },
+  "durHoursMinutes": {
+    "message": "$H$ h $M$ min",
+    "placeholders": {
+      "h": {
+        "content": "$1"
+      },
+      "m": {
+        "content": "$2"
+      }
+    }
+  },
+  "groupTitle": {
+    "message": "Active"
+  },
+  "reminderTitle": {
+    "message": "Time for a Firefox restart"
+  },
+  "reminderMessage": {
+    "message": "Firefox has been running for $DAYS$ days. A restart frees memory that unloading tabs can't reach. Your tabs come back if “Open previous windows and tabs” is on.",
+    "placeholders": {
+      "days": {
+        "content": "$1"
+      }
+    }
+  },
+  "menuKeepThisTab": {
+    "message": "Keep this tab loaded"
+  },
+  "sidebarTitle": {
+    "message": "RAM Optimizer – tabs"
+  },
+  "stateUnloaded": {
+    "message": "Unloaded"
+  },
+  "stateCountdown": {
+    "message": "Unloads in $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      }
+    }
+  },
+  "stateSoon": {
+    "message": "Unloads shortly"
+  },
+  "stateNoLimit": {
+    "message": "No time limit"
+  },
+  "stateAfterPrefix": {
+    "message": "Then: $STATE$",
+    "placeholders": {
+      "state": {
+        "content": "$1"
+      }
+    }
+  },
+  "reasonPaused": {
+    "message": "Unloading paused"
+  },
+  "reasonVisible": {
+    "message": "Currently visible"
+  },
+  "reasonLoading": {
+    "message": "Loading"
+  },
+  "reasonManual": {
+    "message": "Protected by you"
+  },
+  "reasonSite": {
+    "message": "Site rule: never unload"
+  },
+  "reasonDirty": {
+    "message": "Unsaved input"
+  },
+  "reasonSharing": {
+    "message": "Camera, mic or screen in use"
+  },
+  "reasonAudible": {
+    "message": "Playing audio"
+  },
+  "reasonPinned": {
+    "message": "Pinned"
+  },
+  "statsLoaded": {
+    "message": "Loaded"
+  },
+  "statsUnloaded": {
+    "message": "Unloaded"
+  },
+  "statsKept": {
+    "message": "Protected"
+  },
+  "popupTabs": {
+    "message": "Tabs"
+  },
+  "popupAllWindows": {
+    "message": "All windows"
+  },
+  "popupEmpty": {
+    "message": "No tabs."
+  },
+  "popupWindowN": {
+    "message": "Window $N$",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupAllowUnload": {
+    "message": "Allow unloading again"
+  },
+  "popupHostTitle": {
+    "message": "Website access is missing"
+  },
+  "popupHostText": {
+    "message": "Without it the add-on can't detect unsaved input or mark tab icons."
+  },
+  "hostAllow": {
+    "message": "Allow"
+  },
+  "popupUnloadOthers": {
+    "message": "Unload other tabs"
+  },
+  "popupUnloadOthersTitle": {
+    "message": "Unloads all other tabs in this window that are not protected"
+  },
+  "popupUnloadedCount": {
+    "message": "$COUNT$ unloaded",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupNothingToUnload": {
+    "message": "Nothing to unload"
+  },
+  "popupLoadError": {
+    "message": "The overview couldn't be loaded."
+  },
+  "retry": {
+    "message": "Try again"
+  },
+  "rowProtect": {
+    "message": "Protect tab"
+  },
+  "rowUnprotect": {
+    "message": "Remove protection"
+  },
+  "rowUnload": {
+    "message": "Unload now"
+  },
+  "pauseRunning": {
+    "message": "Unloading is on"
+  },
+  "pausePausedUntil": {
+    "message": "Paused until $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      }
+    }
+  },
+  "pausePausedRestart": {
+    "message": "Paused until restart"
+  },
+  "pauseOneHour": {
+    "message": "Pause 1 h"
+  },
+  "pauseUntilRestart": {
+    "message": "Until restart"
+  },
+  "pauseResume": {
+    "message": "Resume"
+  },
+  "navAccess": {
+    "message": "Access"
+  },
+  "navUnload": {
+    "message": "Unloading"
+  },
+  "navExceptions": {
+    "message": "Exceptions"
+  },
+  "navSites": {
+    "message": "Site rules"
+  },
+  "navMarkers": {
+    "message": "Markers"
+  },
+  "navExtras": {
+    "message": "Extras"
+  },
+  "navControls": {
+    "message": "Controls"
+  },
+  "secAccess": {
+    "message": "Website access"
+  },
+  "accessOn": {
+    "message": "Access granted"
+  },
+  "accessOff": {
+    "message": "Access missing"
+  },
+  "accessDesc": {
+    "message": "The add-on needs access to detect unsaved input and to mark the icons of protected tabs."
+  },
+  "accessRevokeHint": {
+    "message": "You can revoke access at any time in about:addons."
+  },
+  "accessAllow": {
+    "message": "Allow access"
+  },
+  "secUnload": {
+    "message": "Unloading"
+  },
+  "unloadAfter": {
+    "message": "Unload tabs after"
+  },
+  "unloadAfterHint": {
+    "message": "Measured from when you last used the tab."
+  },
+  "timeoutNever": {
+    "message": "Never automatically"
+  },
+  "timeoutCustom": {
+    "message": "Custom value …"
+  },
+  "unitMinutes": {
+    "message": "min"
+  },
+  "unitHours": {
+    "message": "h"
+  },
+  "unitDays": {
+    "message": "days"
+  },
+  "unitTabs": {
+    "message": "tabs"
+  },
+  "secExceptions": {
+    "message": "Exceptions"
+  },
+  "exceptionsNote": {
+    "message": "Visible and loading tabs always stay loaded. On top of that:"
+  },
+  "exceptPinnedTitle": {
+    "message": "Pinned tabs"
+  },
+  "exceptPinnedDesc": {
+    "message": "Pinned tabs are never unloaded."
+  },
+  "exceptAudibleTitle": {
+    "message": "Tabs playing audio"
+  },
+  "exceptAudibleDesc": {
+    "message": "Tabs that are playing audio stay loaded."
+  },
+  "exceptSharingTitle": {
+    "message": "Camera, microphone, screen sharing"
+  },
+  "exceptSharingDesc": {
+    "message": "Tabs that are using the camera, microphone or screen stay loaded."
+  },
+  "exceptDirtyTitle": {
+    "message": "Unsaved input"
+  },
+  "exceptDirtyDesc": {
+    "message": "Tabs with edited form fields or text stay loaded. Needs website access."
+  },
+  "secSites": {
+    "message": "Site rules"
+  },
+  "sitesDesc": {
+    "message": "A domain (and its subdomains) can get its own time limit – or never be unloaded."
+  },
+  "sitesEmpty": {
+    "message": "No rules yet."
+  },
+  "siteDomainPlaceholder": {
+    "message": "example.com"
+  },
+  "siteDomainLabel": {
+    "message": "Domain"
+  },
+  "siteModeLabel": {
+    "message": "Rule"
+  },
+  "siteModeNever": {
+    "message": "Never unload"
+  },
+  "siteModeTimeout": {
+    "message": "Own time limit"
+  },
+  "siteMinutesLabel": {
+    "message": "Minutes"
+  },
+  "siteAdd": {
+    "message": "Add rule"
+  },
+  "siteDelete": {
+    "message": "Delete rule"
+  },
+  "siteInvalid": {
+    "message": "Please enter a valid domain, e.g. example.com."
+  },
+  "secMarkers": {
+    "message": "Marking protected tabs"
+  },
+  "markersDesc": {
+    "message": "Protected tabs are those you protected by hand or that a “never unload” site rule matches. Here is how you spot them – the markers can be combined."
+  },
+  "markRingTitle": {
+    "message": "Ring around the tab icon"
+  },
+  "markDotTitle": {
+    "message": "Dot on the tab icon"
+  },
+  "markPrefixTitle": {
+    "message": "The character “●” before the title"
+  },
+  "markGroupTitle": {
+    "message": "Tab group “Active”"
+  },
+  "markGroupDesc": {
+    "message": "Puts protected tabs into a Firefox tab group. Firefox asks for an extra permission when you turn it on."
+  },
+  "markGroupMissing": {
+    "message": "The tab group permission is missing – turn the option on again."
+  },
+  "markThemeTitle": {
+    "message": "Colour of the selected tab"
+  },
+  "markThemeDesc": {
+    "message": "Tints the selected tab in the accent colour when it is protected."
+  },
+  "markFrameTitle": {
+    "message": "Frame around the tab (userChrome.css)"
+  },
+  "markFrameDesc": {
+    "message": "Draws a frame around protected tabs. Firefox needs a small tweak for this – see the guide."
+  },
+  "frameGuideTitle": {
+    "message": "Guide: setting up the frame"
+  },
+  "frameStep1": {
+    "message": "Open about:config and set toolkit.legacyUserProfileCustomizations.stylesheets to true."
+  },
+  "frameStep2": {
+    "message": "Open about:support and click “Open Folder” next to “Profile Folder”."
+  },
+  "frameStep3": {
+    "message": "There, create a folder named chrome containing a file userChrome.css. If the file already exists, just append the text."
+  },
+  "frameStep4": {
+    "message": "Paste this CSS (the colour is your accent colour):"
+  },
+  "frameStep5": {
+    "message": "Restart Firefox. The frame only appears on regular web pages."
+  },
+  "frameCopy": {
+    "message": "Copy CSS"
+  },
+  "frameCopied": {
+    "message": "Copied"
+  },
+  "markColorTitle": {
+    "message": "Accent colour"
+  },
+  "markColorDesc": {
+    "message": "Used for the ring, dot, frame and the shields in this interface."
+  },
+  "markColorCustom": {
+    "message": "Choose a custom colour"
+  },
+  "sidebarSectionTitle": {
+    "message": "Sidebar"
+  },
+  "sidebarOpenDesc": {
+    "message": "The sidebar lists all tabs of the window. Hover a tab icon and click the shield to protect the tab."
+  },
+  "sidebarOpen": {
+    "message": "Open sidebar"
+  },
+  "sidebarOpenFailed": {
+    "message": "The sidebar couldn't be opened."
+  },
+  "secExtras": {
+    "message": "Extras"
+  },
+  "extrasMaxLoadedTitle": {
+    "message": "Maximum number of loaded tabs"
+  },
+  "extrasMaxLoadedDesc": {
+    "message": "When the number is exceeded, the background tabs unused the longest are unloaded."
+  },
+  "extrasMaxLoadedLabel": {
+    "message": "At most"
+  },
+  "extrasIdleTitle": {
+    "message": "Reload protected tabs while idle"
+  },
+  "extrasIdleDesc": {
+    "message": "Reloads protected tabs in the background once you have been idle for a while – so they stay up to date."
+  },
+  "extrasIdleAfter": {
+    "message": "Idle after"
+  },
+  "extrasIdleGap": {
+    "message": "Minimum gap between two reloads"
+  },
+  "extrasReminderTitle": {
+    "message": "Restart reminder"
+  },
+  "extrasReminderDesc": {
+    "message": "Reminds you to restart Firefox after a few days – this frees memory that unloading tabs cannot reach."
+  },
+  "extrasReminderAfter": {
+    "message": "Remind after"
+  },
+  "secControls": {
+    "message": "Controls"
+  },
+  "controlsClickTitle": {
+    "message": "Clicking the shield icon"
+  },
+  "controlsClickOverviewDesc": {
+    "message": "Shows all tabs with their state and offers protection, pause and unloading."
+  },
+  "controlsClickToggle": {
+    "message": "Protect the tab right away"
+  },
+  "controlsClickToggleDesc": {
+    "message": "Protects the current tab or removes its protection. You then reach the overview through the icon’s right-click menu."
+  },
+  "controlsClickOverview": {
+    "message": "Open the overview"
+  },
+  "controlsShortcutsTitle": {
+    "message": "Keyboard shortcuts"
+  },
+  "shortcutNone": {
+    "message": "Not set"
+  },
+  "shortcutsChange": {
+    "message": "Change shortcuts"
+  },
+  "shortcutsHowTo": {
+    "message": "To change: about:addons → gear icon → “Manage Extension Shortcuts”."
+  },
+  "sidebarSummary": {
+    "message": "$LOADED$ loaded · $UNLOADED$ unloaded · $KEPT$ protected",
+    "placeholders": {
+      "loaded": {
+        "content": "$1"
+      },
+      "unloaded": {
+        "content": "$2"
+      },
+      "kept": {
+        "content": "$3"
+      }
+    }
+  }
+}

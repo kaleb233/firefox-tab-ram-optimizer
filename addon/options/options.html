@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="menuOptions">Settings</title>
+  <link rel="stylesheet" href="../shared/ui.css">
+  <link rel="stylesheet" href="options.css">
+  <script type="module" src="options.js"></script>
+</head>
+<body>
+  <div class="shell">
+    <nav class="nav" aria-label="Navigation">
+      <div class="brand"><img src="../icons/icon.svg" alt="" width="22" height="22"><span data-i18n="extName"></span></div>
+      <a href="#access" data-i18n="navAccess"></a>
+      <a href="#unload" data-i18n="navUnload"></a>
+      <a href="#exceptions" data-i18n="navExceptions"></a>
+      <a href="#sites" data-i18n="navSites"></a>
+      <a href="#markers" data-i18n="navMarkers"></a>
+      <a href="#extras" data-i18n="navExtras"></a>
+      <a href="#controls" data-i18n="navControls"></a>
+    </nav>
+
+    <main class="content">
+      <h1 data-i18n="menuOptions"></h1>
+
+      <!-- Zugriff auf Webseiten -->
+      <section id="access" class="card">
+        <h2 data-i18n="secAccess"></h2>
+        <div class="setting">
+          <div class="setting-text">
+            <p id="access-status" class="status"></p>
+            <p class="hint" data-i18n="accessDesc"></p>
+            <p id="access-revoke" class="hint" data-i18n="accessRevokeHint" hidden></p>
+          </div>
+          <button id="btn-access" class="btn primary" type="button" data-i18n="accessAllow" hidden></button>
+        </div>
+      </section>
+
+      <!-- Entladen -->
+      <section id="unload" class="card">
+        <h2 data-i18n="secUnload"></h2>
+        <div class="setting">
+          <div class="setting-text">
+            <label for="timeout-preset" data-i18n="unloadAfter"></label>
+            <p class="hint" data-i18n="unloadAfterHint"></p>
+          </div>
+          <div class="inline">
+            <input id="timeout-custom" class="field" type="number" min="1" max="10080" data-setting="timeoutMin" data-i18n-aria-label="siteMinutesLabel" hidden>
+            <span id="timeout-unit" class="unit" data-i18n="unitMinutes" hidden></span>
+            <select id="timeout-preset" class="field"></select>
+          </div>
+        </div>
+      </section>
+
+      <!-- Ausnahmen -->
+      <section id="exceptions" class="card">
+        <h2 data-i18n="secExceptions"></h2>
+        <p class="hint lead" data-i18n="exceptionsNote"></p>
+        <div class="setting">
+          <div class="setting-text"><label for="s-exceptPinned" data-i18n="exceptPinnedTitle"></label><p class="hint" data-i18n="exceptPinnedDesc"></p></div>
+          <input id="s-exceptPinned" class="switch" type="checkbox" role="switch" data-setting="exceptPinned">
+        </div>
+        <div class="setting">
+          <div class="setting-text"><label for="s-exceptAudible" data-i18n="exceptAudibleTitle"></label><p class="hint" data-i18n="exceptAudibleDesc"></p></div>
+          <input id="s-exceptAudible" class="switch" type="checkbox" role="switch" data-setting="exceptAudible">
+        </div>
+        <div class="setting">
+          <div class="setting-text"><label for="s-exceptSharing" data-i18n="exceptSharingTitle"></label><p class="hint" data-i18n="exceptSharingDesc"></p></div>
+          <input id="s-exceptSharing" class="switch" type="checkbox" role="switch" data-setting="exceptSharing">
+        </div>
+        <div class="setting">
+          <div class="setting-text"><label for="s-exceptDirty" data-i18n="exceptDirtyTitle"></label><p class="hint" data-i18n="exceptDirtyDesc"></p></div>
+          <input id="s-exceptDirty" class="switch" type="checkbox" role="switch" data-setting="exceptDirty">
+        </div>
+      </section>
+
+      <!-- Seiten-Regeln -->
+      <section id="sites" class="card">
+        <h2 data-i18n="secSites"></h2>
+        <p class="hint lead" data-i18n="sitesDesc"></p>
+        <ul id="rules" class="rules"></ul>
+        <p id="rules-empty" class="hint empty" data-i18n="sitesEmpty" hidden></p>
+        <form id="rule-add" class="rule add" novalidate>
+          <input id="add-domain" class="field domain" type="text" autocomplete="off" spellcheck="false" data-i18n-placeholder="siteDomainPlaceholder" data-i18n-aria-label="siteDomainLabel">
+          <select id="add-mode" class="field mode" data-i18n-aria-label="siteModeLabel">
+            <option value="never" data-i18n="siteModeNever"></option>
+            <option value="timeout" data-i18n="siteModeTimeout"></option>
+          </select>
+          <span id="add-minutes-wrap" class="inline" hidden>
+            <input id="add-minutes" class="field minutes" type="number" min="1" max="10080" value="60" data-i18n-aria-label="siteMinutesLabel">
+            <span class="unit" data-i18n="unitMinutes"></span>
+          </span>
+          <button class="btn" type="submit"><span data-i18n="siteAdd"></span></button>
+        </form>
+        <p id="add-error" class="error-text" role="alert" hidden></p>
+      </section>
+
+      <!-- Markierung geschützter Tabs -->
+      <section id="markers" class="card">
+        <h2 data-i18n="secMarkers"></h2>
+        <p class="hint lead" data-i18n="markersDesc"></p>
+        <div class="setting">
+          <div class="setting-text"><label for="s-markRing" data-i18n="markRingTitle"></label></div>
+          <input id="s-markRing" class="switch" type="checkbox" role="switch" data-setting="markRing">
+        </div>
+        <div class="setting">
+          <div class="setting-text"><label for="s-markDot" data-i18n="markDotTitle"></label></div>
+          <input id="s-markDot" class="switch" type="checkbox" role="switch" data-setting="markDot">
+        </div>
+        <div class="setting">
+          <div class="setting-text"><label for="s-markPrefix" data-i18n="markPrefixTitle"></label></div>
+          <input id="s-markPrefix" class="switch" type="checkbox" role="switch" data-setting="markPrefix">
+        </div>
+        <div class="setting">
+          <div class="setting-text">
+            <label for="s-markGroup" data-i18n="markGroupTitle"></label>
+            <p class="hint" data-i18n="markGroupDesc"></p>
+            <p id="group-missing" class="hint warn" data-i18n="markGroupMissing" hidden></p>
+          </div>
+          <input id="s-markGroup" class="switch" type="checkbox" role="switch" data-setting="markGroup" data-permission="tabGroups">
+        </div>
+        <div class="setting">
+          <div class="setting-text"><label for="s-markTheme" data-i18n="markThemeTitle"></label><p class="hint" data-i18n="markThemeDesc"></p></div>
+          <input id="s-markTheme" class="switch" type="checkbox" role="switch" data-setting="markTheme">
+        </div>
+        <div class="setting">
+          <div class="setting-text"><label for="s-markFrame" data-i18n="markFrameTitle"></label><p class="hint" data-i18n="markFrameDesc"></p></div>
+          <input id="s-markFrame" class="switch" type="checkbox" role="switch" data-setting="markFrame">
+        </div>
+        <details id="frame-guide" class="guide">
+          <summary data-i18n="frameGuideTitle"></summary>
+          <ol>
+            <li data-i18n="frameStep1"></li>
+            <li data-i18n="frameStep2"></li>
+            <li data-i18n="frameStep3"></li>
+            <li><span data-i18n="frameStep4"></span>
+              <div class="code-wrap">
+                <pre id="frame-css" class="code"></pre>
+                <button id="btn-copy" class="btn small" type="button"><span id="copy-label" data-i18n="frameCopy"></span></button>
+              </div>
+            </li>
+            <li data-i18n="frameStep5"></li>
+          </ol>
+        </details>
+        <div class="setting">
+          <div class="setting-text"><label data-i18n="markColorTitle"></label><p class="hint" data-i18n="markColorDesc"></p></div>
+          <div id="swatches" class="swatches" role="radiogroup" data-i18n-aria-label="markColorTitle">
+            <button class="swatch" type="button" role="radio" data-color="#1a7f37" style="--c:#1a7f37" aria-label="#1a7f37"></button>
+            <button class="swatch" type="button" role="radio" data-color="#0061e0" style="--c:#0061e0" aria-label="#0061e0"></button>
+            <button class="swatch" type="button" role="radio" data-color="#c2410c" style="--c:#c2410c" aria-label="#c2410c"></button>
+            <button class="swatch" type="button" role="radio" data-color="#7542e5" style="--c:#7542e5" aria-label="#7542e5"></button>
+            <label class="swatch custom" data-i18n-title="markColorCustom">
+              <input id="color-custom" type="color" data-i18n-aria-label="markColorCustom">
+            </label>
+          </div>
+        </div>
+        <div class="setting">
+          <div class="setting-text">
+            <label data-i18n="sidebarSectionTitle"></label>
+            <p class="hint" data-i18n="sidebarOpenDesc"></p>
+            <p id="sidebar-error" class="error-text" role="alert" hidden></p>
+          </div>
+          <button id="btn-sidebar" class="btn" type="button" data-i18n="sidebarOpen"></button>
+        </div>
+      </section>
+
+      <!-- Zusatzfunktionen -->
+      <section id="extras" class="card">
+        <h2 data-i18n="secExtras"></h2>
+        <div class="setting">
+          <div class="setting-text"><label for="s-maxLoadedEnabled" data-i18n="extrasMaxLoadedTitle"></label><p class="hint" data-i18n="extrasMaxLoadedDesc"></p></div>
+          <input id="s-maxLoadedEnabled" class="switch" type="checkbox" role="switch" data-setting="maxLoadedEnabled">
+        </div>
+        <div class="setting sub" data-enabled-by="maxLoadedEnabled">
+          <div class="setting-text"><label for="s-maxLoaded" data-i18n="extrasMaxLoadedLabel"></label></div>
+          <div class="inline"><input id="s-maxLoaded" class="field" type="number" min="1" max="500" data-setting="maxLoaded"><span class="unit" data-i18n="unitTabs"></span></div>
+        </div>
+
+        <div class="setting">
+          <div class="setting-text"><label for="s-idleReloadEnabled" data-i18n="extrasIdleTitle"></label><p class="hint" data-i18n="extrasIdleDesc"></p></div>
+          <input id="s-idleReloadEnabled" class="switch" type="checkbox" role="switch" data-setting="idleReloadEnabled">
+        </div>
+        <div class="setting sub" data-enabled-by="idleReloadEnabled">
+          <div class="setting-text"><label for="s-idleReloadMin" data-i18n="extrasIdleAfter"></label></div>
+          <div class="inline"><input id="s-idleReloadMin" class="field" type="number" min="1" max="1440" data-setting="idleReloadMin"><span class="unit" data-i18n="unitMinutes"></span></div>
+        </div>
+        <div class="setting sub" data-enabled-by="idleReloadEnabled">
+          <div class="setting-text"><label for="s-idleReloadHours" data-i18n="extrasIdleGap"></label></div>
+          <div class="inline"><input id="s-idleReloadHours" class="field" type="number" min="1" max="168" data-setting="idleReloadHours"><span class="unit" data-i18n="unitHours"></span></div>
+        </div>
+
+        <div class="setting">
+          <div class="setting-text"><label for="s-restartReminderEnabled" data-i18n="extrasReminderTitle"></label><p class="hint" data-i18n="extrasReminderDesc"></p></div>
+          <input id="s-restartReminderEnabled" class="switch" type="checkbox" role="switch" data-setting="restartReminderEnabled">
+        </div>
+        <div class="setting sub" data-enabled-by="restartReminderEnabled">
+          <div class="setting-text"><label for="s-restartReminderDays" data-i18n="extrasReminderAfter"></label></div>
+          <div class="inline"><input id="s-restartReminderDays" class="field" type="number" min="1" max="30" data-setting="restartReminderDays"><span class="unit" data-i18n="unitDays"></span></div>
+        </div>
+      </section>
+
+      <!-- Bedienung -->
+      <section id="controls" class="card">
+        <h2 data-i18n="secControls"></h2>
+        <fieldset class="setting stacked">
+          <legend data-i18n="controlsClickTitle"></legend>
+          <label class="choice"><input type="radio" name="actionClick" value="overview"><span><strong data-i18n="controlsClickOverview"></strong><small class="hint" data-i18n="controlsClickOverviewDesc"></small></span></label>
+          <label class="choice"><input type="radio" name="actionClick" value="toggle"><span><strong data-i18n="controlsClickToggle"></strong><small class="hint" data-i18n="controlsClickToggleDesc"></small></span></label>
+        </fieldset>
+        <div class="setting stacked">
+          <div class="setting-text"><label data-i18n="controlsShortcutsTitle"></label></div>
+          <ul id="shortcuts" class="shortcuts"></ul>
+          <div class="inline">
+            <button id="btn-shortcuts" class="btn small" type="button" data-i18n="shortcutsChange" hidden></button>
+            <p id="shortcuts-howto" class="hint" data-i18n="shortcutsHowTo" hidden></p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

@@ -1,0 +1,543 @@
+{
+  "extName": {
+    "message": "RAM Optimizer"
+  },
+  "extDescription": {
+    "message": "Entlädt Tabs, die du eine Weile nicht benutzt hast, lässt die von dir gewählten Tabs geladen und schützt ungespeicherte Eingaben."
+  },
+  "actionTitle": {
+    "message": "Diesen Tab nicht entladen"
+  },
+  "actionTitleProtected": {
+    "message": "Dieser Tab bleibt geladen. Klicken, um das Entladen wieder zu erlauben."
+  },
+  "actionTitleSite": {
+    "message": "Diese Seite wird nie entladen (Seiten-Regel)."
+  },
+  "actionTitleOverview": {
+    "message": "Übersicht öffnen"
+  },
+  "cmdToggleProtection": {
+    "message": "Aktuellen Tab nicht entladen (an/aus)"
+  },
+  "cmdUnloadOthers": {
+    "message": "Alle anderen Tabs im Fenster entladen"
+  },
+  "menuKeepLoaded": {
+    "message": "Nicht entladen"
+  },
+  "menuUnloadNow": {
+    "message": "Jetzt entladen"
+  },
+  "menuUnloadOthers": {
+    "message": "Alle anderen Tabs entladen"
+  },
+  "menuSiteNever": {
+    "message": "„$DOMAIN$“ nie entladen",
+    "placeholders": {
+      "domain": {
+        "content": "$1"
+      }
+    }
+  },
+  "menuSiteNeverGeneric": {
+    "message": "Diese Seite nie entladen"
+  },
+  "menuOverview": {
+    "message": "Übersicht öffnen"
+  },
+  "menuPause1h": {
+    "message": "1 Stunde pausieren"
+  },
+  "menuPauseRestart": {
+    "message": "Bis zum Neustart pausieren"
+  },
+  "menuResume": {
+    "message": "Entladen fortsetzen"
+  },
+  "menuOptions": {
+    "message": "Einstellungen"
+  },
+  "durMinutes": {
+    "message": "$M$ Min.",
+    "placeholders": {
+      "m": {
+        "content": "$1"
+      }
+    }
+  },
+  "durHours": {
+    "message": "$H$ Std.",
+    "placeholders": {
+      "h": {
+        "content": "$1"
+      }
+    }
+  },
+  "durHoursMinutes": {
+    "message": "$H$ Std. $M$ Min.",
+    "placeholders": {
+      "h": {
+        "content": "$1"
+      },
+      "m": {
+        "content": "$2"
+      }
+    }
+  },
+  "groupTitle": {
+    "message": "Aktiv"
+  },
+  "reminderTitle": {
+    "message": "Zeit für einen Neustart von Firefox"
+  },
+  "reminderMessage": {
+    "message": "Firefox läuft seit $DAYS$ Tagen. Ein Neustart gibt Speicher frei, den das Entladen nicht erreicht. Deine Tabs kommen wieder, wenn „Vorherige Fenster und Tabs öffnen“ eingeschaltet ist.",
+    "placeholders": {
+      "days": {
+        "content": "$1"
+      }
+    }
+  },
+  "menuKeepThisTab": {
+    "message": "Diesen Tab nicht entladen"
+  },
+  "sidebarTitle": {
+    "message": "RAM Optimizer – Tabs"
+  },
+  "stateUnloaded": {
+    "message": "Entladen"
+  },
+  "stateCountdown": {
+    "message": "Wird in $TIME$ entladen",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      }
+    }
+  },
+  "stateSoon": {
+    "message": "Wird gleich entladen"
+  },
+  "stateNoLimit": {
+    "message": "Kein Zeitlimit"
+  },
+  "stateAfterPrefix": {
+    "message": "Danach: $STATE$",
+    "placeholders": {
+      "state": {
+        "content": "$1"
+      }
+    }
+  },
+  "reasonPaused": {
+    "message": "Entladen pausiert"
+  },
+  "reasonVisible": {
+    "message": "Wird gerade angezeigt"
+  },
+  "reasonLoading": {
+    "message": "Lädt gerade"
+  },
+  "reasonManual": {
+    "message": "Von dir geschützt"
+  },
+  "reasonSite": {
+    "message": "Seiten-Regel: nie entladen"
+  },
+  "reasonDirty": {
+    "message": "Ungespeicherte Eingaben"
+  },
+  "reasonSharing": {
+    "message": "Kamera, Mikro oder Bildschirm aktiv"
+  },
+  "reasonAudible": {
+    "message": "Spielt Ton"
+  },
+  "reasonPinned": {
+    "message": "Angepinnt"
+  },
+  "statsLoaded": {
+    "message": "Geladen"
+  },
+  "statsUnloaded": {
+    "message": "Entladen"
+  },
+  "statsKept": {
+    "message": "Geschützt"
+  },
+  "popupTabs": {
+    "message": "Tabs"
+  },
+  "popupAllWindows": {
+    "message": "Alle Fenster"
+  },
+  "popupEmpty": {
+    "message": "Keine Tabs."
+  },
+  "popupWindowN": {
+    "message": "Fenster $N$",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupAllowUnload": {
+    "message": "Entladen wieder erlauben"
+  },
+  "popupHostTitle": {
+    "message": "Zugriff auf Webseiten fehlt"
+  },
+  "popupHostText": {
+    "message": "Ohne ihn erkennt das Addon keine ungespeicherten Eingaben und markiert keine Tab-Logos."
+  },
+  "hostAllow": {
+    "message": "Erlauben"
+  },
+  "popupUnloadOthers": {
+    "message": "Andere Tabs entladen"
+  },
+  "popupUnloadOthersTitle": {
+    "message": "Entlädt alle anderen Tabs in diesem Fenster, die nicht geschützt sind"
+  },
+  "popupUnloadedCount": {
+    "message": "$COUNT$ entladen",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupNothingToUnload": {
+    "message": "Nichts zu entladen"
+  },
+  "popupLoadError": {
+    "message": "Die Übersicht konnte nicht geladen werden."
+  },
+  "retry": {
+    "message": "Erneut versuchen"
+  },
+  "rowProtect": {
+    "message": "Tab schützen"
+  },
+  "rowUnprotect": {
+    "message": "Schutz aufheben"
+  },
+  "rowUnload": {
+    "message": "Jetzt entladen"
+  },
+  "pauseRunning": {
+    "message": "Entladen läuft"
+  },
+  "pausePausedUntil": {
+    "message": "Pausiert bis $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      }
+    }
+  },
+  "pausePausedRestart": {
+    "message": "Pausiert bis zum Neustart"
+  },
+  "pauseOneHour": {
+    "message": "1 Std. pausieren"
+  },
+  "pauseUntilRestart": {
+    "message": "Bis Neustart"
+  },
+  "pauseResume": {
+    "message": "Fortsetzen"
+  },
+  "navAccess": {
+    "message": "Zugriff"
+  },
+  "navUnload": {
+    "message": "Entladen"
+  },
+  "navExceptions": {
+    "message": "Ausnahmen"
+  },
+  "navSites": {
+    "message": "Seiten-Regeln"
+  },
+  "navMarkers": {
+    "message": "Markierung"
+  },
+  "navExtras": {
+    "message": "Zusatzfunktionen"
+  },
+  "navControls": {
+    "message": "Bedienung"
+  },
+  "secAccess": {
+    "message": "Zugriff auf Webseiten"
+  },
+  "accessOn": {
+    "message": "Zugriff erteilt"
+  },
+  "accessOff": {
+    "message": "Zugriff fehlt"
+  },
+  "accessDesc": {
+    "message": "Das Addon braucht den Zugriff, um ungespeicherte Eingaben zu erkennen und die Logos geschützter Tabs zu markieren."
+  },
+  "accessRevokeHint": {
+    "message": "Du kannst den Zugriff jederzeit unter about:addons zurücknehmen."
+  },
+  "accessAllow": {
+    "message": "Zugriff erlauben"
+  },
+  "secUnload": {
+    "message": "Entladen"
+  },
+  "unloadAfter": {
+    "message": "Tabs entladen nach"
+  },
+  "unloadAfterHint": {
+    "message": "Gemessen ab der letzten Nutzung des Tabs."
+  },
+  "timeoutNever": {
+    "message": "Nie automatisch"
+  },
+  "timeoutCustom": {
+    "message": "Eigener Wert …"
+  },
+  "unitMinutes": {
+    "message": "Min."
+  },
+  "unitHours": {
+    "message": "Std."
+  },
+  "unitDays": {
+    "message": "Tage"
+  },
+  "unitTabs": {
+    "message": "Tabs"
+  },
+  "secExceptions": {
+    "message": "Ausnahmen"
+  },
+  "exceptionsNote": {
+    "message": "Sichtbare und ladende Tabs bleiben immer geladen. Dazu kommen diese Ausnahmen:"
+  },
+  "exceptPinnedTitle": {
+    "message": "Angepinnte Tabs"
+  },
+  "exceptPinnedDesc": {
+    "message": "Angepinnte Tabs werden nie entladen."
+  },
+  "exceptAudibleTitle": {
+    "message": "Tabs mit Ton"
+  },
+  "exceptAudibleDesc": {
+    "message": "Tabs, die gerade Ton abspielen, bleiben geladen."
+  },
+  "exceptSharingTitle": {
+    "message": "Kamera, Mikrofon, Bildschirmfreigabe"
+  },
+  "exceptSharingDesc": {
+    "message": "Tabs, die gerade Kamera, Mikrofon oder den Bildschirm nutzen, bleiben geladen."
+  },
+  "exceptDirtyTitle": {
+    "message": "Ungespeicherte Eingaben"
+  },
+  "exceptDirtyDesc": {
+    "message": "Tabs mit geänderten Formularfeldern oder Texten bleiben geladen. Braucht den Zugriff auf Webseiten."
+  },
+  "secSites": {
+    "message": "Seiten-Regeln"
+  },
+  "sitesDesc": {
+    "message": "Für eine Domain (und ihre Subdomains) gilt ein eigenes Zeitlimit – oder sie wird nie entladen."
+  },
+  "sitesEmpty": {
+    "message": "Noch keine Regeln."
+  },
+  "siteDomainPlaceholder": {
+    "message": "beispiel.de"
+  },
+  "siteDomainLabel": {
+    "message": "Domain"
+  },
+  "siteModeLabel": {
+    "message": "Regel"
+  },
+  "siteModeNever": {
+    "message": "Nie entladen"
+  },
+  "siteModeTimeout": {
+    "message": "Eigenes Zeitlimit"
+  },
+  "siteMinutesLabel": {
+    "message": "Minuten"
+  },
+  "siteAdd": {
+    "message": "Regel hinzufügen"
+  },
+  "siteDelete": {
+    "message": "Regel löschen"
+  },
+  "siteInvalid": {
+    "message": "Bitte eine gültige Domain eingeben, z. B. beispiel.de."
+  },
+  "secMarkers": {
+    "message": "Markierung geschützter Tabs"
+  },
+  "markersDesc": {
+    "message": "Geschützt sind Tabs, die du von Hand geschützt hast oder die eine Seiten-Regel „nie entladen“ trifft. So erkennst du sie – die Markierungen lassen sich kombinieren."
+  },
+  "markRingTitle": {
+    "message": "Ring ums Tab-Logo"
+  },
+  "markDotTitle": {
+    "message": "Punkt am Tab-Logo"
+  },
+  "markPrefixTitle": {
+    "message": "Zeichen „●“ vor dem Titel"
+  },
+  "markGroupTitle": {
+    "message": "Tabgruppe „Aktiv“"
+  },
+  "markGroupDesc": {
+    "message": "Legt geschützte Tabs in eine Firefox-Tabgruppe. Beim Einschalten fragt Firefox nach einer zusätzlichen Berechtigung."
+  },
+  "markGroupMissing": {
+    "message": "Die Berechtigung für Tabgruppen fehlt – schalte die Option neu ein."
+  },
+  "markThemeTitle": {
+    "message": "Farbe des ausgewählten Tabs"
+  },
+  "markThemeDesc": {
+    "message": "Färbt den ausgewählten Tab in der Akzentfarbe ein, wenn er geschützt ist."
+  },
+  "markFrameTitle": {
+    "message": "Rahmen um den Tab (userChrome.css)"
+  },
+  "markFrameDesc": {
+    "message": "Zeichnet einen Rahmen um geschützte Tabs. Firefox verlangt dafür eine kleine Anpassung – siehe Anleitung."
+  },
+  "frameGuideTitle": {
+    "message": "Anleitung: Rahmen einrichten"
+  },
+  "frameStep1": {
+    "message": "Öffne about:config und setze toolkit.legacyUserProfileCustomizations.stylesheets auf true."
+  },
+  "frameStep2": {
+    "message": "Öffne about:support und klicke bei „Profilordner“ auf „Ordner öffnen“."
+  },
+  "frameStep3": {
+    "message": "Lege dort einen Ordner chrome mit der Datei userChrome.css an. Gibt es die Datei schon, hänge den Text einfach an."
+  },
+  "frameStep4": {
+    "message": "Füge dieses CSS ein (die Farbe ist deine Akzentfarbe):"
+  },
+  "frameStep5": {
+    "message": "Starte Firefox neu. Der Rahmen erscheint nur an normalen Webseiten."
+  },
+  "frameCopy": {
+    "message": "CSS kopieren"
+  },
+  "frameCopied": {
+    "message": "Kopiert"
+  },
+  "markColorTitle": {
+    "message": "Akzentfarbe"
+  },
+  "markColorDesc": {
+    "message": "Für Ring, Punkt, Rahmen und die Schilde in der Oberfläche."
+  },
+  "markColorCustom": {
+    "message": "Eigene Farbe wählen"
+  },
+  "sidebarSectionTitle": {
+    "message": "Seitenleiste"
+  },
+  "sidebarOpenDesc": {
+    "message": "Die Seitenleiste listet alle Tabs des Fensters. Fahre mit der Maus über ein Logo und klicke auf das Schild, um den Tab zu schützen."
+  },
+  "sidebarOpen": {
+    "message": "Seitenleiste öffnen"
+  },
+  "sidebarOpenFailed": {
+    "message": "Die Seitenleiste konnte nicht geöffnet werden."
+  },
+  "secExtras": {
+    "message": "Zusatzfunktionen"
+  },
+  "extrasMaxLoadedTitle": {
+    "message": "Höchstzahl geladener Tabs"
+  },
+  "extrasMaxLoadedDesc": {
+    "message": "Ist die Zahl überschritten, werden die am längsten ungenutzten Hintergrund-Tabs entladen."
+  },
+  "extrasMaxLoadedLabel": {
+    "message": "Höchstens"
+  },
+  "extrasIdleTitle": {
+    "message": "Geschützte Tabs im Leerlauf neu laden"
+  },
+  "extrasIdleDesc": {
+    "message": "Lädt geschützte Tabs im Hintergrund neu, wenn du eine Weile nichts eingegeben hast – so bleiben sie aktuell."
+  },
+  "extrasIdleAfter": {
+    "message": "Leerlauf nach"
+  },
+  "extrasIdleGap": {
+    "message": "Mindestabstand zwischen zwei Neuladungen"
+  },
+  "extrasReminderTitle": {
+    "message": "Neustart-Erinnerung"
+  },
+  "extrasReminderDesc": {
+    "message": "Erinnert dich nach einigen Tagen Laufzeit an einen Neustart von Firefox – das gibt Speicher frei, den das Entladen nicht erreicht."
+  },
+  "extrasReminderAfter": {
+    "message": "Erinnern nach"
+  },
+  "secControls": {
+    "message": "Bedienung"
+  },
+  "controlsClickTitle": {
+    "message": "Klick auf das Schild-Symbol"
+  },
+  "controlsClickOverviewDesc": {
+    "message": "Zeigt alle Tabs mit Zustand und bietet Schutz, Pause und Entladen."
+  },
+  "controlsClickToggle": {
+    "message": "Tab sofort schützen"
+  },
+  "controlsClickToggleDesc": {
+    "message": "Schützt den aktuellen Tab bzw. hebt den Schutz auf. Die Übersicht erreichst du dann über das Rechtsklick-Menü des Symbols."
+  },
+  "controlsClickOverview": {
+    "message": "Übersicht öffnen"
+  },
+  "controlsShortcutsTitle": {
+    "message": "Tastenkürzel"
+  },
+  "shortcutNone": {
+    "message": "Nicht belegt"
+  },
+  "shortcutsChange": {
+    "message": "Tastenkürzel ändern"
+  },
+  "shortcutsHowTo": {
+    "message": "Ändern: about:addons → Zahnrad-Symbol → „Tastenkürzel verwalten“."
+  },
+  "sidebarSummary": {
+    "message": "$LOADED$ geladen · $UNLOADED$ entladen · $KEPT$ geschützt",
+    "placeholders": {
+      "loaded": {
+        "content": "$1"
+      },
+      "unloaded": {
+        "content": "$2"
+      },
+      "kept": {
+        "content": "$3"
+      }
+    }
+  }
+}

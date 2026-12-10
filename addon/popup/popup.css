@@ -1,0 +1,101 @@
+/* Übersicht (Popup der Symbolleiste): 380 px breit, höchstens 600 px hoch – nur die Tab-Liste scrollt. */
+
+html, body { width: 380px; overflow: hidden; }
+html.as-window, html.as-window body { width: auto; height: 100%; }
+
+/* Dunkelmodus: dieselbe Fläche wie Firefox' eigenes Menü ☰ (am echten Bildschirm gemessen) */
+@media (prefers-color-scheme: dark) { :root { --bg: #171519; } }
+
+body { display: flex; flex-direction: column; max-height: 600px; }
+html.as-window body { max-height: none; }
+
+.app {
+  display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; gap: 10px;
+  padding: 16px;
+}
+
+/* Aktueller Tab */
+.current {
+  display: flex; flex-direction: column; gap: 8px; padding: 12px 14px;
+  border-radius: var(--radius-card); background: var(--control);
+}
+.current.kept { background: var(--accent-soft); }
+.cur-head { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.fav.large { width: 32px; height: 32px; }
+.fav.large img { width: 24px; height: 24px; border-radius: 5px; }
+.cur-text { min-width: 0; flex: 1; }
+.cur-title {
+  font-size: 15px; font-weight: 600; line-height: 1.3; overflow: hidden;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; word-break: break-word;
+}
+
+.state { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 13px; line-height: 1.35; }
+.state::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+
+.row-switch { display: flex; align-items: center; gap: 12px; min-height: 28px; font-size: 13px; }
+.row-switch.inline { gap: 8px; color: var(--text-soft); }
+.row-switch .grow { flex: 1; min-width: 0; }
+.current .row-switch { border-top: 1px solid var(--line); padding-top: 8px; margin-top: 2px; min-height: 26px; }
+
+#btn-protect.kept { background: var(--card); box-shadow: inset 0 0 0 1px var(--line); }
+#btn-protect.kept:hover { background: var(--control-hover); }
+#btn-protect svg { color: var(--accent-text); }
+#btn-protect.primary svg { color: inherit; }
+
+/* Hinweis: Zugriff auf Webseiten */
+.notice {
+  display: flex; align-items: center; gap: 12px; padding: 10px 12px;
+  border-radius: var(--radius-row); background: var(--warn-bg); color: var(--text); font-size: 12.5px;
+}
+.notice-text { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+
+/* Zahlen */
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.stat {
+  display: flex; align-items: baseline; justify-content: center; gap: 6px; padding: 6px 4px;
+  border-radius: var(--radius-row); background: var(--control); line-height: 1.3;
+}
+.stat strong { font-size: 16px; font-weight: 600; }
+.stat span { font-size: 12px; color: var(--text-soft); }
+.stat.kept strong { color: var(--accent-text); }
+
+/* Liste */
+.tabs { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+.tabs-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+.tabs-head h2 { margin: 0; font-size: 13px; font-weight: 600; }
+
+.list {
+  list-style: none; margin: 0 -8px; padding: 0 8px; display: flex; flex-direction: column; gap: 2px;
+  flex: 1 1 auto; min-height: 96px; overflow-y: auto; scrollbar-width: thin;
+}
+.win-sep { padding: 8px 8px 2px; font-size: 12px; font-weight: 600; color: var(--text-soft); }
+.tab { position: relative; display: flex; align-items: center; border-radius: var(--radius-row); }
+.tab:hover, .tab:focus-within { background: var(--control); }
+.tab.active { background: color-mix(in srgb, var(--primary) 13%, transparent); }
+.tab.kept::before {
+  content: ''; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 2px; background: var(--accent);
+}
+.tab-main {
+  display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; min-height: 44px; padding: 4px 4px 4px 10px;
+  border: 0; border-radius: var(--radius-row); background: transparent; text-align: left;
+}
+.tab-text { display: flex; flex-direction: column; min-width: 0; }
+.tab-title { font-size: 13.5px; }
+.tab-state { font-size: 12px; }
+.tab.unloaded .fav, .tab.unloaded .tab-title { opacity: 0.55; }
+.tab-actions { display: flex; flex: none; padding-right: 4px; }
+.tab-actions .unload { opacity: 0; }
+.tab:hover .unload, .tab:focus-within .unload { opacity: 1; }
+.empty { margin: 16px 0; text-align: center; }
+
+/* Fuß */
+.foot { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line); }
+.pause { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.pause-text { font-size: 12.5px; }
+.pause-actions { display: flex; gap: 6px; }
+.actions { display: flex; gap: 8px; }
+.actions .btn.big { flex: 1; width: auto; }
+.icon-btn.round { flex: none; width: 40px; height: 40px; background: var(--control); color: var(--text); }
+.icon-btn.round:hover { background: var(--control-hover); }
+
+.error { margin: 24px 16px; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }

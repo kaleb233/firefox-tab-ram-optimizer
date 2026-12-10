@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="extName">RAM Optimizer</title>
+  <link rel="stylesheet" href="../shared/ui.css">
+  <link rel="stylesheet" href="popup.css">
+  <script type="module" src="popup.js"></script>
+</head>
+<body>
+  <div id="app" class="app" hidden>
+    <section id="current" class="current" hidden>
+      <div class="cur-head">
+        <span class="fav large"><img id="cur-fav" alt=""></span>
+        <div class="cur-text">
+          <div id="cur-title" class="cur-title"></div>
+        </div>
+      </div>
+      <p id="cur-state" class="state"><span id="cur-state-text"></span></p>
+      <button id="btn-protect" class="btn big" type="button"></button>
+      <label id="row-site" class="row-switch">
+        <span id="site-label" class="grow ellipsis"></span>
+        <input id="site-never" class="switch" type="checkbox" role="switch">
+      </label>
+    </section>
+
+    <section id="notice" class="notice" hidden>
+      <div class="notice-text">
+        <strong data-i18n="popupHostTitle"></strong>
+        <span data-i18n="popupHostText"></span>
+      </div>
+      <button id="btn-allow" class="btn small" type="button" data-i18n="hostAllow"></button>
+    </section>
+
+    <section class="stats" aria-live="polite">
+      <div class="stat"><strong id="n-loaded">0</strong><span data-i18n="statsLoaded"></span></div>
+      <div class="stat"><strong id="n-unloaded">0</strong><span data-i18n="statsUnloaded"></span></div>
+      <div class="stat kept"><strong id="n-kept">0</strong><span data-i18n="statsKept"></span></div>
+    </section>
+
+    <section class="tabs">
+      <div class="tabs-head">
+        <h2 data-i18n="popupTabs"></h2>
+        <label class="row-switch inline">
+          <span data-i18n="popupAllWindows"></span>
+          <input id="all-windows" class="switch" type="checkbox" role="switch">
+        </label>
+      </div>
+      <ul id="list" class="list"></ul>
+      <p id="empty" class="empty muted" data-i18n="popupEmpty" hidden></p>
+    </section>
+
+    <footer class="foot">
+      <div class="pause">
+        <span id="pause-text" class="pause-text muted"></span>
+        <span class="pause-actions">
+          <button id="btn-pause" class="btn small" type="button"><span data-i18n="pauseOneHour"></span></button>
+          <button id="btn-pause-restart" class="btn small" type="button" data-i18n="pauseUntilRestart"></button>
+          <button id="btn-resume" class="btn small primary" type="button" hidden><span data-i18n="pauseResume"></span></button>
+        </span>
+      </div>
+      <div class="actions">
+        <button id="btn-others" class="btn big" type="button" data-i18n-title="popupUnloadOthersTitle"><span id="others-label" data-i18n="popupUnloadOthers"></span></button>
+        <button id="btn-options" class="icon-btn round" type="button" data-i18n-title="menuOptions" data-i18n-aria-label="menuOptions"></button>
+      </div>
+    </footer>
+  </div>
+
+  <p id="error" class="error" hidden>
+    <span data-i18n="popupLoadError"></span>
+    <button id="btn-retry" class="btn small" type="button" data-i18n="retry"></button>
+  </p>
+</body>
+</html>

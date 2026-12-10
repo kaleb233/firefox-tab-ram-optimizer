@@ -1,0 +1,147 @@
+/* Gemeinsame Gestaltung von Übersicht, Einstellungen und Seitenleiste.
+   Nachempfunden Firefox' eigener Oberfläche (runde Formen, Pillen-Knöpfe, ruhige Flächen); dessen CSS-Variablen
+   gibt es in Addon-Seiten nicht, deshalb eigene Werte – hell und dunkel über prefers-color-scheme. */
+
+:root {
+  color-scheme: light dark;
+
+  --bg: #ffffff;
+  --bg-page: #f9f9fb;
+  --card: #ffffff;
+  --text: #15141a;
+  --text-soft: #5b5b66;
+  --line: rgba(21, 20, 26, 0.12);
+  --control: rgba(21, 20, 26, 0.07);
+  --control-hover: rgba(21, 20, 26, 0.12);
+  --control-active: rgba(21, 20, 26, 0.17);
+  --primary: #0061e0;
+  --primary-hover: #0250bb;
+  --primary-active: #013f96;
+  --on-primary: #ffffff;
+  --switch-off: #8f8f9d;
+  --danger: #c50042;
+  --warn-bg: rgba(255, 190, 0, 0.18);
+  --warn-text: #5c4300;
+  --accent: #1a7f37; /* Akzentfarbe der Markierungen; page.js setzt sie aus den Einstellungen */
+  --on-accent: #ffffff;
+  --accent-soft: color-mix(in srgb, var(--accent) 16%, transparent);
+  --accent-text: var(--accent);
+
+  --radius-card: 16px;
+  --radius-row: 12px;
+  --radius-small: 8px;
+  --font: system-ui, 'Segoe UI', sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1c1b22;
+    --bg-page: #1c1b22;
+    --card: #2b2a33;
+    --text: #fbfbfe;
+    --text-soft: #bfbfc9;
+    --line: rgba(251, 251, 254, 0.16);
+    --control: rgba(251, 251, 254, 0.09);
+    --control-hover: rgba(251, 251, 254, 0.14);
+    --control-active: rgba(251, 251, 254, 0.2);
+    --primary: #6cb6ff;
+    --primary-hover: #8cc6ff;
+    --primary-active: #a8d3ff;
+    --on-primary: #0b1a2b;
+    --switch-off: #8f8f9d;
+    --danger: #ff6a8a;
+    --warn-bg: rgba(255, 190, 0, 0.16);
+    --warn-text: #ffd966;
+    --accent-text: color-mix(in srgb, var(--accent) 55%, #ffffff);
+  }
+}
+
+* { box-sizing: border-box; }
+
+html { background: var(--bg); }
+
+body {
+  margin: 0;
+  font: 14px/1.4 var(--font);
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+button, input, select { font: inherit; color: inherit; }
+button { cursor: default; }
+[hidden] { display: none !important; }
+
+:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+.muted { color: var(--text-soft); }
+.ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* --- Knöpfe ------------------------------------------------------------------------------- */
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 32px; padding: 0 16px; border: 0; border-radius: 999px;
+  background: var(--control); color: var(--text); font-weight: 600; white-space: nowrap;
+  transition: background-color 0.12s;
+}
+.btn:hover { background: var(--control-hover); }
+.btn:active { background: var(--control-active); }
+.btn:disabled { opacity: 0.45; pointer-events: none; }
+.btn.primary { background: var(--primary); color: var(--on-primary); }
+.btn.primary:hover { background: var(--primary-hover); }
+.btn.primary:active { background: var(--primary-active); }
+.btn.big { min-height: 40px; width: 100%; font-size: 14px; }
+.btn.danger { color: var(--danger); }
+.btn.small { min-height: 28px; padding: 0 12px; font-size: 13px; }
+
+.icon-btn {
+  display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0;
+  border: 0; border-radius: 999px; background: transparent; color: var(--text-soft);
+  transition: background-color 0.12s, color 0.12s;
+}
+.icon-btn:hover { background: var(--control-hover); color: var(--text); }
+.icon-btn:active { background: var(--control-active); }
+.icon-btn:disabled { opacity: 0.35; pointer-events: none; }
+.icon-btn.on { color: var(--accent); }
+
+/* --- Schalter, Felder ----------------------------------------------------------------------- */
+
+.switch {
+  appearance: none; -moz-appearance: none; position: relative; flex: none;
+  width: 34px; height: 20px; margin: 0; border-radius: 10px; background: var(--switch-off);
+  transition: background-color 0.15s;
+}
+.switch::after {
+  content: ''; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px;
+  border-radius: 50%; background: #ffffff; transition: transform 0.15s;
+}
+.switch:checked { background: var(--primary); }
+.switch:checked::after { transform: translateX(14px); background: var(--on-primary); }
+.switch:disabled { opacity: 0.4; }
+@media (prefers-reduced-motion: reduce) { .switch, .switch::after, .btn, .icon-btn { transition: none; } }
+
+.field {
+  height: 32px; padding: 0 12px; border: 1px solid transparent; border-radius: var(--radius-small);
+  background: var(--control); color: var(--text);
+}
+.field:hover { background: var(--control-hover); }
+.field:focus-visible { outline-offset: 0; border-color: var(--primary); }
+.field[aria-invalid='true'] { border-color: var(--danger); }
+.field:disabled { opacity: 0.45; }
+select.field { padding-right: 8px; }
+input.field[type='number'] { width: 84px; }
+
+/* --- Logo ----------------------------------------------------------------------------------- */
+
+.fav { position: relative; flex: none; display: grid; place-items: center; width: 24px; height: 24px; }
+.fav img { width: 16px; height: 16px; object-fit: contain; border-radius: 3px; }
+
+/* Zustandspunkt vor dem Text: grün = geschützt, Akzent der Zeit = neutral */
+.tone-protected { color: var(--accent-text); }
+.tone-info, .tone-timer, .tone-unloaded { color: var(--text-soft); }

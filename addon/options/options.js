@@ -1,0 +1,423 @@
+// Einstellungsseite: jede Änderung wird sofort gespeichert (saveSettings/updateSettings aus settings.js).
+
+import { MAX_TIMEOUT_MIN, MIN_TIMEOUT_MIN, normalizeDomain } from '../background/policy.js';
+import { normalizeSettings, saveSettings, loadSettings, SETTINGS_KEY, updateSettings } from '../background/settings.js';
+import { formatDuration, localizePage, t } from '../shared/i18n.js';
+import { applyAccent, el, icon, send } from '../shared/page.js';
+
+const byId = (id) => document.getElementById(id);
+const ALL_URLS = { origins: ['<all_urls>'] };
+const TIMEOUT_PRESETS = [5, 15, 30, 60, 120, 240];
+const PRESET_COLORS = ['#1a7f37', '#0061e0', '#c2410c', '#7542e5'];
+
+let settings;
+let hostAccess = false;
+let groupPermission = false;
+let customTimeout = false; // Nutzer hat "Eigener Wert" gewählt (auch wenn der Wert zufällig ein Standardwert ist)
+let renderedRules = '';
+
+// --- Speichern -----------------------------------------------------------------------------------
+
+async function save(patch) {
+  settings = await saveSettings(patch);
+  render();
+}
+
+async function change(fn) {
+  settings = await updateSettings(fn);
+  render();
+}
+
+// --- Zahlenfelder ---------------------------------------------------------------------------------
+
+// Leer oder keine Zahl: null.
+function readNumber(input) {
+  const raw = input.value.trim();
+  if (raw === '') return null;
+  const n = Math.round(Number(raw));
+  return Number.isFinite(n) ? n : null;
+}
+
+// Gespeichert wird erst beim Verlassen des Feldes oder mit Enter („change“), nicht bei jedem Tastendruck:
+// Zeitlimit, Höchstzahl und Regeln wirken sofort – ein Zwischenwert wie „1“ beim Ändern von 10 auf 15
+// würde sonst gleich Tabs entladen. Außerhalb von min/max wird geklemmt.
+// current(): der gespeicherte Wert, der bei leerem Feld wieder angezeigt wird.
+function bindNumber(input, commit, current) {
+  input.addEventListener('change', () => {
+    const n = readNumber(input);
+    if (n === null) {
+      input.value = current(); // leer gelassen: gespeicherten Wert wieder anzeigen
+      return;
+    }
+    const clamped = Math.min(Number(input.max), Math.max(Number(input.min), n));
+    input.value = clamped;
+    commit(clamped);
+  });
+}
+
+// --- Darstellung ----------------------------------------------------------------------------------
+
+function render() {
+  for (const input of document.querySelectorAll('input[type=checkbox][data-setting]')) {
+    const key = input.dataset.setting;
+    input.checked = input.dataset.permission === 'tabGroups' ? settings[key] && groupPermission : !!settings[key];
+  }
+  for (const input of document.querySelectorAll('input[type=number][data-setting]')) {
+    if (document.activeElement !== input) input.value = settings[input.dataset.setting];
+  }
+  for (const row of document.querySelectorAll('[data-enabled-by]')) {
+    const on = !!settings[row.dataset.enabledBy];
+    row.dataset.disabled = String(!on);
+    for (const input of row.querySelectorAll('input, select')) input.disabled = !on;
+  }
+  byId('group-missing').hidden = !(settings.markGroup && !groupPermission);
+  renderTimeout();
+  renderRules();
+  renderColor();
+  for (const radio of document.querySelectorAll('input[name=actionClick]')) radio.checked = radio.value === settings.actionClick;
+  byId('frame-css').textContent = frameCss(settings.markColor);
+  renderAccess();
+}
+
+function renderTimeout() {
+  const select = byId('timeout-preset');
+  const preset = TIMEOUT_PRESETS.includes(settings.timeoutMin) || settings.timeoutMin === 0;
+  const custom = customTimeout || !preset;
+  select.value = custom ? 'custom' : String(settings.timeoutMin);
+  byId('timeout-custom').hidden = !custom;
+  byId('timeout-unit').hidden = !custom;
+}
+
+function renderAccess() {
+  const status = byId('access-status');
+  status.textContent = t(hostAccess ? 'accessOn' : 'accessOff');
+  status.classList.toggle('missing', !hostAccess);
+  byId('btn-access').hidden = hostAccess;
+  byId('access-revoke').hidden = !hostAccess;
+}
+
+function renderColor() {
+  const color = settings.markColor;
+  applyAccent(color);
+  let matched = false;
+  for (const swatch of document.querySelectorAll('.swatch[data-color]')) {
+    const on = swatch.dataset.color === color;
+    swatch.setAttribute('aria-checked', String(on));
+    matched ||= on;
+  }
+  byId('color-custom').value = color;
+  byId('color-custom').parentElement.classList.toggle('selected', !matched);
+  byId('color-custom').parentElement.style.background = matched
+    ? ''
+    : color;
+}
+
+function frameCss(color) {
+  return `.tabbrowser-tab[label^="\\2060"] .tab-background {\n  outline: 1.5px solid ${color} !important;\n  outline-offset: -1.5px !important;\n}`;
+}
+
+// --- Seiten-Regeln --------------------------------------------------------------------------------
+
+function ruleRow(rule) {
+  const domain = el('input', {
+    class: 'field domain', type: 'text', value: rule.domain, autocomplete: 'off', spellcheck: 'false',
+    'aria-label': t('siteDomainLabel'), dataset: { role: 'domain' },
+  });
+  domain.value = rule.domain;
+  const mode = el(
+    'select',
+    { class: 'field mode', 'aria-label': t('siteModeLabel'), dataset: { role: 'mode' } },
+    el('option', { value: 'never', text: t('siteModeNever') }),
+    el('option', { value: 'timeout', text: t('siteModeTimeout') }),
+  );
+  mode.value = rule.mode;
+  const minutes = el('input', {
+    class: 'field minutes', type: 'number', min: MIN_TIMEOUT_MIN, max: MAX_TIMEOUT_MIN,
+    'aria-label': t('siteMinutesLabel'), dataset: { role: 'minutes' },
+  });
+  minutes.value = rule.timeoutMin ?? 60;
+  const unit = el('span', { class: 'unit', text: t('unitMinutes') });
+  const wrap = el('span', { class: 'inline', hidden: rule.mode !== 'timeout' }, minutes, unit);
+  const remove = el(
+    'button',
+    { class: 'icon-btn', type: 'button', title: t('siteDelete'), 'aria-label': t('siteDelete'), dataset: { role: 'delete' } },
+    icon('trash'),
+  );
+  const item = el('li', { class: 'rule', dataset: { domain: rule.domain } }, domain, mode, wrap, remove);
+
+  domain.addEventListener('change', () => {
+    const next = normalizeDomain(domain.value);
+    if (!next) {
+      domain.setAttribute('aria-invalid', 'true');
+      showRuleError(t('siteInvalid'));
+      return;
+    }
+    domain.removeAttribute('aria-invalid');
+    showRuleError('');
+    change((s) => {
+      const old = s.siteRules.find((r) => r.domain === rule.domain);
+      s.siteRules = s.siteRules.filter((r) => r.domain !== rule.domain);
+      if (old) s.siteRules.push({ ...old, domain: next });
+      return s;
+    });
+  });
+  mode.addEventListener('change', () => {
+    change((s) => {
+      const target = s.siteRules.find((r) => r.domain === rule.domain);
+      if (!target) return s;
+      target.mode = mode.value;
+      if (mode.value === 'timeout') target.timeoutMin = target.timeoutMin || 60;
+      else delete target.timeoutMin;
+      return s;
+    });
+  });
+  bindNumber(
+    minutes,
+    (n) => {
+      change((s) => {
+        const target = s.siteRules.find((r) => r.domain === rule.domain);
+        if (target && target.mode === 'timeout') target.timeoutMin = n;
+        return s;
+      });
+    },
+    () => rule.timeoutMin ?? 60,
+  );
+  remove.addEventListener('click', () => {
+    change((s) => {
+      s.siteRules = s.siteRules.filter((r) => r.domain !== rule.domain);
+      return s;
+    });
+  });
+  return item;
+}
+
+function showRuleError(text) {
+  const box = byId('add-error');
+  box.textContent = text;
+  box.hidden = !text;
+}
+
+function renderRules() {
+  const signature = JSON.stringify(settings.siteRules);
+  byId('rules-empty').hidden = settings.siteRules.length > 0;
+  if (signature === renderedRules) return;
+  renderedRules = signature;
+  const list = byId('rules');
+  const active = document.activeElement;
+  const focus = list.contains(active) ? { domain: active.closest('.rule').dataset.domain, role: active.dataset.role } : null;
+  list.replaceChildren(...settings.siteRules.map(ruleRow));
+  if (focus) {
+    const target = [...list.children].find((li) => li.dataset.domain === focus.domain);
+    target?.querySelector(`[data-role="${focus.role}"]`)?.focus();
+  }
+}
+
+function bindAddRule() {
+  const mode = byId('add-mode');
+  const minutes = byId('add-minutes');
+  mode.addEventListener('change', () => {
+    byId('add-minutes-wrap').hidden = mode.value !== 'timeout';
+  });
+  byId('rule-add').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const domain = normalizeDomain(byId('add-domain').value);
+    if (!domain) {
+      byId('add-domain').setAttribute('aria-invalid', 'true');
+      showRuleError(t('siteInvalid'));
+      byId('add-domain').focus();
+      return;
+    }
+    byId('add-domain').removeAttribute('aria-invalid');
+    showRuleError('');
+    const rule = { domain, mode: mode.value };
+    if (mode.value === 'timeout') rule.timeoutMin = Math.min(MAX_TIMEOUT_MIN, Math.max(MIN_TIMEOUT_MIN, readNumber(minutes) ?? 60));
+    change((s) => {
+      s.siteRules = s.siteRules.filter((r) => r.domain !== domain).concat(rule);
+      return s;
+    }).then(() => {
+      byId('add-domain').value = '';
+    });
+  });
+  byId('add-domain').addEventListener('input', () => {
+    byId('add-domain').removeAttribute('aria-invalid');
+    showRuleError('');
+  });
+}
+
+// --- Bindung der festen Felder ---------------------------------------------------------------------
+
+function bindSettings() {
+  for (const input of document.querySelectorAll('input[type=checkbox][data-setting]')) {
+    if (input.dataset.permission) continue;
+    input.addEventListener('change', () => save({ [input.dataset.setting]: input.checked }));
+  }
+  for (const input of document.querySelectorAll('input[type=number][data-setting]')) {
+    bindNumber(input, (n) => save({ [input.dataset.setting]: n }), () => settings[input.dataset.setting]);
+  }
+
+  // Entladen: Auswahl + eigener Wert
+  const select = byId('timeout-preset');
+  select.append(
+    ...TIMEOUT_PRESETS.map((min) => el('option', { value: String(min), text: formatDuration(min * 60000) })),
+    el('option', { value: '0', text: t('timeoutNever') }),
+    el('option', { value: 'custom', text: t('timeoutCustom') }),
+  );
+  select.addEventListener('change', () => {
+    if (select.value === 'custom') {
+      customTimeout = true;
+      render();
+      byId('timeout-custom').focus();
+      return;
+    }
+    customTimeout = false;
+    save({ timeoutMin: Number(select.value) });
+  });
+
+  // Tabgruppe: die Berechtigung wird beim Einschalten angefragt (als erste Anweisung im Klick-Handler).
+  const group = byId('s-markGroup');
+  group.addEventListener('click', () => {
+    if (!group.checked) {
+      save({ markGroup: false });
+      return;
+    }
+    const request = browser.permissions.request({ permissions: ['tabGroups'] });
+    request
+      .then((granted) => {
+        groupPermission = granted;
+        return save({ markGroup: granted });
+      })
+      .catch(() => {
+        group.checked = false;
+      });
+  });
+
+  for (const swatch of document.querySelectorAll('.swatch[data-color]')) {
+    swatch.addEventListener('click', () => save({ markColor: swatch.dataset.color }));
+  }
+  byId('color-custom').addEventListener('change', (event) => save({ markColor: event.target.value }));
+
+  for (const radio of document.querySelectorAll('input[name=actionClick]')) {
+    radio.addEventListener('change', () => {
+      if (radio.checked) save({ actionClick: radio.value });
+    });
+  }
+
+  // Zugriff auf Webseiten: Nutzergeste, deshalb request als erste Anweisung
+  byId('btn-access').addEventListener('click', () => {
+    const request = browser.permissions.request(ALL_URLS);
+    request
+      .then(async (granted) => {
+        if (granted) await send('injectAll');
+        await refreshPermissions();
+      })
+      .catch(() => {});
+  });
+
+  byId('btn-sidebar').addEventListener('click', () => {
+    const opened = browser.sidebarAction.open();
+    opened.then(() => showSidebarError('')).catch(() => showSidebarError(t('sidebarOpenFailed')));
+  });
+
+  byId('btn-copy').addEventListener('click', copyCss);
+}
+
+function showSidebarError(text) {
+  const box = byId('sidebar-error');
+  box.textContent = text;
+  box.hidden = !text;
+}
+
+async function copyCss() {
+  const text = byId('frame-css').textContent;
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    const range = document.createRange();
+    range.selectNodeContents(byId('frame-css'));
+    const selection = getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    document.execCommand('copy');
+  }
+  const label = byId('copy-label');
+  label.textContent = t('frameCopied');
+  setTimeout(() => {
+    label.textContent = t('frameCopy');
+  }, 1800);
+}
+
+// --- Berechtigungen, Tastenkürzel, Navigation --------------------------------------------------------
+
+async function refreshPermissions() {
+  [hostAccess, groupPermission] = await Promise.all([
+    browser.permissions.contains(ALL_URLS).catch(() => false),
+    browser.permissions.contains({ permissions: ['tabGroups'] }).catch(() => false),
+  ]);
+  render();
+}
+
+async function renderShortcuts() {
+  const list = byId('shortcuts');
+  let commands = [];
+  try {
+    commands = await browser.commands.getAll();
+  } catch {
+    commands = [];
+  }
+  list.replaceChildren(
+    ...commands
+      .filter((command) => command.description)
+      .map((command) => {
+        const keys = command.shortcut
+          ? el('span', { class: 'keys' }, command.shortcut.split('+').map((key) => el('kbd', { text: key })))
+          : el('span', { class: 'muted', text: t('shortcutNone') });
+        return el('li', {}, el('span', { text: command.description }), keys);
+      }),
+  );
+  const canOpen = typeof browser.commands.openShortcutSettings === 'function';
+  const button = byId('btn-shortcuts');
+  button.hidden = !canOpen;
+  byId('shortcuts-howto').hidden = canOpen;
+  if (canOpen && !button.dataset.bound) {
+    button.dataset.bound = '1';
+    // Nutzergeste: Aufruf als erste Anweisung im Klick-Handler
+    button.addEventListener('click', () => {
+      browser.commands.openShortcutSettings().catch(() => {});
+    });
+  }
+}
+
+function bindNav() {
+  const links = [...document.querySelectorAll('.nav a')];
+  const observer = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        for (const link of links) link.classList.toggle('current', link.getAttribute('href') === `#${entry.target.id}`);
+      }
+    },
+    { rootMargin: '-20% 0px -70% 0px' },
+  );
+  for (const section of document.querySelectorAll('.content > section')) observer.observe(section);
+}
+
+async function init() {
+  localizePage();
+  settings = await loadSettings();
+  bindSettings();
+  bindAddRule();
+  bindNav();
+  render();
+  await Promise.all([refreshPermissions(), renderShortcuts()]);
+
+  browser.storage.onChanged.addListener((changes, area) => {
+    if (area === 'local' && changes[SETTINGS_KEY]) {
+      settings = normalizeSettings(changes[SETTINGS_KEY].newValue);
+      render();
+    }
+  });
+  browser.permissions.onAdded.addListener(() => refreshPermissions());
+  browser.permissions.onRemoved.addListener(() => refreshPermissions());
+}
+
+init();
