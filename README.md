@@ -123,3 +123,7 @@ tools/          Oberflächentest (ui-check.mjs), Schlaf-Zustandstest (sleep-chec
                 Bildschirmfotos (real-shots.mjs, real-overlay.mjs); make-icons.mjs erzeugt die Symbolleisten-Bilder
                 (Mond hell/dunkel, geschützt mit Schild) und das Logo in 16 px – nach neuer Vorlage mit --write
 ```
+
+## Lizenz
+
+MIT – siehe [LICENSE](LICENSE).
