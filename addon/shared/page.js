@@ -41,7 +41,13 @@ const CHECK = 'M5.2 8.2 7.1 10.1l3.7-4.1';
 const ICONS = {
   shield: [['path', { d: SHIELD }]],
   'shield-on': [['path', { d: SHIELD, fill: 'currentColor' }], ['path', { d: CHECK, stroke: 'var(--on-accent, #fff)' }]],
-  unload: [['path', { d: 'M8 2.4v7M5.2 6.8 8 9.6l2.8-2.8M3 13h10' }]],
+  // Schlafen legen: Mond mit „zz“ aus der Vorlage schlaf-icon-klein-c.svg (24er-Raster, Strich 1,5 – siehe
+  // ICON_FRAMES). Dieselben Pfade ergeben in tools/make-icons.mjs das Symbol der Symbolleiste.
+  sleep: [
+    ['path', { d: 'M8.43 6.17A8 8 0 1 0 18.23 15.97A7.62 7.62 0 0 1 8.43 6.17Z' }],
+    ['path', { d: 'M13.6 7.2h2.6l-2.6 2.6h2.6' }],
+    ['path', { d: 'M18 2.4h3.4L18 5.8h3.4' }],
+  ],
   sliders: [
     ['path', { d: 'M2 4.5h6M12.5 4.5H14M2 11.5h1.5M8 11.5h6' }],
     ['circle', { cx: 10.2, cy: 4.5, r: 1.7 }],
@@ -52,14 +58,18 @@ const ICONS = {
   trash: [['path', { d: 'M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.5 8.5h6l.5-8.5M7 7v4M9 7v4' }]],
 };
 
+// Symbole mit eigenem Raster: viewBox und Strichstärke (sonst 16er-Raster, Strich 1,4)
+const ICON_FRAMES = { sleep: { viewBox: '0 0 24 24', strokeWidth: '1.5' } };
+
 export function icon(name, size = 16) {
+  const frame = ICON_FRAMES[name];
   const svg = document.createElementNS(SVG_NS, 'svg');
-  svg.setAttribute('viewBox', '0 0 16 16');
+  svg.setAttribute('viewBox', frame ? frame.viewBox : '0 0 16 16');
   svg.setAttribute('width', String(size));
   svg.setAttribute('height', String(size));
   svg.setAttribute('fill', 'none');
   svg.setAttribute('stroke', 'currentColor');
-  svg.setAttribute('stroke-width', '1.4');
+  svg.setAttribute('stroke-width', frame ? frame.strokeWidth : '1.4');
   svg.setAttribute('stroke-linecap', 'round');
   svg.setAttribute('stroke-linejoin', 'round');
   svg.setAttribute('aria-hidden', 'true');

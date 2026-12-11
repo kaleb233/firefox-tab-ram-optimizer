@@ -483,6 +483,132 @@
   "siteDelete": {
     "message": "Delete entry"
   },
+  "csvExport": {
+    "message": "Export CSV"
+  },
+  "csvExportTitle": {
+    "message": "Save the list as a CSV file – semicolon-separated, opens in Excel with a double-click"
+  },
+  "csvImport": {
+    "message": "Import CSV"
+  },
+  "csvImportTitle": {
+    "message": "Load entries from a CSV file, e.g. from Excel (columns: Domain; Behavior; Minutes)"
+  },
+  "csvHeaderDomain": {
+    "message": "Domain"
+  },
+  "csvHeaderMinutes": {
+    "message": "Minutes"
+  },
+  "csvFileSites": {
+    "message": "exception-list"
+  },
+  "csvFileInclude": {
+    "message": "inclusion-list"
+  },
+  "csvSummary": {
+    "message": "“$FILE$” – valid entries: $COUNT$",
+    "placeholders": {
+      "file": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      }
+    }
+  },
+  "csvSkipped": {
+    "message": "Skipped rows: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "csvSkipDomain": {
+    "message": "Row $LINE$: “$VALUE$” is not a valid domain",
+    "placeholders": {
+      "line": {
+        "content": "$1"
+      },
+      "value": {
+        "content": "$2"
+      }
+    }
+  },
+  "csvSkipMode": {
+    "message": "Row $LINE$: behavior “$VALUE$” does not exist in this list",
+    "placeholders": {
+      "line": {
+        "content": "$1"
+      },
+      "value": {
+        "content": "$2"
+      }
+    }
+  },
+  "csvSkipMinutes": {
+    "message": "Row $LINE$: minutes missing or invalid",
+    "placeholders": {
+      "line": {
+        "content": "$1"
+      }
+    }
+  },
+  "csvSkipMore": {
+    "message": "… and $COUNT$ more",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "csvReplaceHint": {
+    "message": "“Replace list” deletes entries that are not in the file: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "csvMerge": {
+    "message": "Add to list"
+  },
+  "csvMergeTitle": {
+    "message": "Existing entries stay; matching domains take the values from the file"
+  },
+  "csvReplace": {
+    "message": "Replace list"
+  },
+  "csvReplaceTitle": {
+    "message": "Afterwards the list holds only the entries from the file – all others are deleted"
+  },
+  "csvClose": {
+    "message": "Close"
+  },
+  "csvMerged": {
+    "message": "Added – new: $NEW$, changed: $CHANGED$",
+    "placeholders": {
+      "new": {
+        "content": "$1"
+      },
+      "changed": {
+        "content": "$2"
+      }
+    }
+  },
+  "csvReplaced": {
+    "message": "List replaced – entries: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "csvReadError": {
+    "message": "The file could not be read."
+  },
   "siteInvalid": {
     "message": "Please enter a valid domain, e.g. example.com."
   },

@@ -39,12 +39,12 @@ async function init() {
   await state.ensureSessionStart();
   const [tabs, settings] = await Promise.all([browser.tabs.query({}), loadSettings()]);
   await extras.applyIdleDetection(settings).catch(logError);
-  const protectedIds = await state.rebuildProtected(tabs);
+  await state.rebuildProtected(tabs);
   await ui.createMenus();
   await ui.applyActionMode(settings);
   const ctx = await buildContext(tabs, settings);
   await syncNoAutoDiscard(tabs, ctx, { force: true });
-  await Promise.all(tabs.map((tab) => ui.refreshAction(tab, settings, protectedIds)));
+  await ui.refreshAllActions(); // auch das Grundsymbol, passend zu hell/dunkel
   await ui.refreshBadge(ctx.paused);
   await state.markInitialized();
   await markers.refreshAllMarkers().catch(logError);
@@ -462,6 +462,7 @@ browser.tabs.onActivated.addListener(({ tabId, previousTabId }) => {
       if (previousTabId !== undefined) await state.setLastLeft(previousTabId, Date.now());
       await markers.onTabActivated(tabId);
       planSoon(); // der verlassene Tab bekommt jetzt seine Zeit
+      await ui.syncColorScheme(); // Symbolleisten-Mond passend zu hell/dunkel
     })
     .catch(logError);
 });
@@ -530,6 +531,12 @@ browser.notifications.onClicked.addListener((notificationId) => {
 
 browser.storage.onChanged.addListener((changes, area) => {
   handleStorageChanged(changes, area).catch(logError);
+});
+
+ui.onColorSchemeChange(() => {
+  ready()
+    .then(() => ui.syncColorScheme())
+    .catch(logError);
 });
 
 browser.permissions.onAdded.addListener((permissions) => {

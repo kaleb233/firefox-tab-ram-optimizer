@@ -60,6 +60,19 @@ legend { padding: 0; margin-bottom: 6px; }
 .rule .mode { flex: none; }
 .rule.add { margin-top: 12px; padding-top: 16px; border-top: 1px solid var(--line); }
 input.field.minutes { width: 84px; }
+/* Kopf der Listen-Karten mit CSV-Export/-Import; Abfrage nach dem Einlesen einer Datei */
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; margin-bottom: 4px; }
+.card-head h2 { margin: 0; }
+.list-tools { display: flex; gap: 8px; }
+.csv-panel {
+  display: flex; flex-direction: column; gap: 6px; margin: 4px 0 12px; padding: 12px 14px;
+  border-radius: var(--radius-row); background: var(--control); font-size: 13px;
+}
+.csv-panel p { margin: 0; }
+.csv-title { font-weight: 600; }
+.csv-note { color: var(--text-soft); }
+.csv-skipped { margin: 0; padding-left: 18px; color: var(--text-soft); }
+.csv-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
 
 /* Markierung */
 .swatches { display: flex; align-items: center; gap: 10px; flex: none; }

@@ -483,6 +483,132 @@
   "siteDelete": {
     "message": "Eintrag löschen"
   },
+  "csvExport": {
+    "message": "CSV exportieren"
+  },
+  "csvExportTitle": {
+    "message": "Liste als CSV-Datei speichern – Semikolon getrennt, öffnet per Doppelklick in Excel"
+  },
+  "csvImport": {
+    "message": "CSV importieren"
+  },
+  "csvImportTitle": {
+    "message": "Einträge aus einer CSV-Datei laden, z. B. aus Excel (Spalten: Domain; Verhalten; Minuten)"
+  },
+  "csvHeaderDomain": {
+    "message": "Domain"
+  },
+  "csvHeaderMinutes": {
+    "message": "Minuten"
+  },
+  "csvFileSites": {
+    "message": "ausnahmeliste"
+  },
+  "csvFileInclude": {
+    "message": "einschlussliste"
+  },
+  "csvSummary": {
+    "message": "„$FILE$“ – gültige Einträge: $COUNT$",
+    "placeholders": {
+      "file": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      }
+    }
+  },
+  "csvSkipped": {
+    "message": "Übersprungene Zeilen: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "csvSkipDomain": {
+    "message": "Zeile $LINE$: „$VALUE$“ ist keine gültige Domain",
+    "placeholders": {
+      "line": {
+        "content": "$1"
+      },
+      "value": {
+        "content": "$2"
+      }
+    }
+  },
+  "csvSkipMode": {
+    "message": "Zeile $LINE$: Verhalten „$VALUE$“ gibt es in dieser Liste nicht",
+    "placeholders": {
+      "line": {
+        "content": "$1"
+      },
+      "value": {
+        "content": "$2"
+      }
+    }
+  },
+  "csvSkipMinutes": {
+    "message": "Zeile $LINE$: Minuten fehlen oder sind ungültig",
+    "placeholders": {
+      "line": {
+        "content": "$1"
+      }
+    }
+  },
+  "csvSkipMore": {
+    "message": "… und $COUNT$ weitere",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "csvReplaceHint": {
+    "message": "„Liste ersetzen“ löscht Einträge, die nicht in der Datei stehen: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "csvMerge": {
+    "message": "Zur Liste hinzufügen"
+  },
+  "csvMergeTitle": {
+    "message": "Vorhandene Einträge bleiben; gleiche Domains bekommen die Werte aus der Datei"
+  },
+  "csvReplace": {
+    "message": "Liste ersetzen"
+  },
+  "csvReplaceTitle": {
+    "message": "Danach stehen nur noch die Einträge aus der Datei in der Liste – alle anderen werden gelöscht"
+  },
+  "csvClose": {
+    "message": "Schließen"
+  },
+  "csvMerged": {
+    "message": "Hinzugefügt – neu: $NEW$, geändert: $CHANGED$",
+    "placeholders": {
+      "new": {
+        "content": "$1"
+      },
+      "changed": {
+        "content": "$2"
+      }
+    }
+  },
+  "csvReplaced": {
+    "message": "Liste ersetzt – Einträge: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "csvReadError": {
+    "message": "Die Datei ließ sich nicht lesen."
+  },
   "siteInvalid": {
     "message": "Bitte eine gültige Domain eingeben, z. B. beispiel.de."
   },

@@ -4,6 +4,7 @@ import { MAX_TIMEOUT_MIN, MIN_TIMEOUT_MIN, normalizeDomain } from '../background
 import { normalizeSettings, saveSettings, loadSettings, SETTINGS_KEY, updateSettings } from '../background/settings.js';
 import { formatDuration, localizePage, t } from '../shared/i18n.js';
 import { applyAccent, el, icon, send } from '../shared/page.js';
+import { decodeCsv, parseRulesCsv, rulesToCsv } from './rulescsv.js';
 
 const byId = (id) => document.getElementById(id);
 const ALL_URLS = { origins: ['<all_urls>'] };
@@ -146,18 +147,22 @@ const LISTS = [
     key: 'siteRules',
     base: 'never',
     baseLabel: 'siteModeNever',
+    fileName: 'csvFileSites',
     ids: {
       list: 'rules', empty: 'rules-empty', form: 'rule-add', domain: 'add-domain',
       mode: 'add-mode', minutes: 'add-minutes', minutesWrap: 'add-minutes-wrap', error: 'add-error',
+      exportButton: 'sites-export', importButton: 'sites-import', file: 'sites-file', panel: 'sites-csv',
     },
   },
   {
     key: 'includeRules',
     base: 'default',
     baseLabel: 'includeModeDefault',
+    fileName: 'csvFileInclude',
     ids: {
       list: 'inc-rules', empty: 'inc-rules-empty', form: 'inc-rule-add', domain: 'inc-add-domain',
       mode: 'inc-add-mode', minutes: 'inc-add-minutes', minutesWrap: 'inc-add-minutes-wrap', error: 'inc-add-error',
+      exportButton: 'inc-export', importButton: 'inc-import', file: 'inc-file', panel: 'inc-csv',
     },
   },
 ];
@@ -292,6 +297,115 @@ function bindAddRule() {
     domainField.addEventListener('input', () => {
       domainField.removeAttribute('aria-invalid');
       showRuleError(list, '');
+    });
+  }
+}
+
+// --- CSV: Export und Import je Liste (Format in rulescsv.js) ----------------------------------------
+
+const MAX_SKIPPED_SHOWN = 5;
+const panelTimers = {};
+
+function today() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+// Datei wird über einen Download-Link gespeichert (braucht keine Berechtigung „downloads“)
+function exportList(list) {
+  const csv = rulesToCsv(settings[list.key], {
+    header: [t('csvHeaderDomain'), t('siteModeLabel'), t('csvHeaderMinutes')],
+    mode: (mode) => t(mode === 'timeout' ? 'siteModeTimeout' : list.baseLabel),
+  });
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  const link = el('a', { href: url, download: `ram-optimizer-${t(list.fileName)}-${today()}.csv`, hidden: true });
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
+function hideCsvPanel(list) {
+  clearTimeout(panelTimers[list.key]);
+  const panel = byId(list.ids.panel);
+  panel.hidden = true;
+  panel.replaceChildren();
+}
+
+function showCsvPanel(list, content, actions) {
+  clearTimeout(panelTimers[list.key]);
+  const panel = byId(list.ids.panel);
+  panel.replaceChildren(...content, el('div', { class: 'csv-actions' }, actions));
+  panel.hidden = false;
+}
+
+function csvButton(textKey, titleKey, onclick, primary = false) {
+  return el('button', {
+    class: `btn small${primary ? ' primary' : ''}`, type: 'button', title: titleKey ? t(titleKey) : null, text: t(textKey), onclick,
+  });
+}
+
+function skipText({ line, reason, value }) {
+  const shown = value.length > 40 ? `${value.slice(0, 39)}…` : value || '–';
+  if (reason === 'domain') return t('csvSkipDomain', [String(line), shown]);
+  if (reason === 'mode') return t('csvSkipMode', [String(line), shown]);
+  return t('csvSkipMinutes', [String(line)]);
+}
+
+// Nach dem Einlesen: Zusammenfassung und die Wahl zwischen Hinzufügen und Ersetzen
+function offerImport(list, fileName, { rules, skipped }) {
+  const content = [el('p', { class: 'csv-title', text: t('csvSummary', [fileName, String(rules.length)]) })];
+  if (skipped.length) {
+    const items = skipped.slice(0, MAX_SKIPPED_SHOWN).map((entry) => el('li', { text: skipText(entry) }));
+    if (skipped.length > MAX_SKIPPED_SHOWN) items.push(el('li', { text: t('csvSkipMore', [String(skipped.length - MAX_SKIPPED_SHOWN)]) }));
+    content.push(el('p', { class: 'csv-note', text: t('csvSkipped', [String(skipped.length)]) }), el('ul', { class: 'csv-skipped' }, items));
+  }
+  if (!rules.length) {
+    showCsvPanel(list, content, [csvButton('csvClose', null, () => hideCsvPanel(list))]);
+    return;
+  }
+  const incoming = new Set(rules.map((rule) => rule.domain));
+  const dropped = settings[list.key].filter((rule) => !incoming.has(rule.domain)).length;
+  if (dropped) content.push(el('p', { class: 'csv-note', text: t('csvReplaceHint', [String(dropped)]) }));
+  showCsvPanel(list, content, [
+    csvButton('csvMerge', 'csvMergeTitle', () => applyImport(list, rules, 'merge'), true),
+    csvButton('csvReplace', 'csvReplaceTitle', () => applyImport(list, rules, 'replace')),
+    csvButton('confirmCancel', null, () => hideCsvPanel(list)),
+  ]);
+  byId(list.ids.panel).querySelector('button').focus();
+}
+
+async function applyImport(list, rules, how) {
+  const before = new Map(settings[list.key].map((rule) => [rule.domain, JSON.stringify(rule)]));
+  const fresh = rules.filter((rule) => !before.has(rule.domain)).length;
+  const changed = rules.filter((rule) => before.has(rule.domain) && before.get(rule.domain) !== JSON.stringify(rule)).length;
+  const incoming = new Set(rules.map((rule) => rule.domain));
+  await change((s) => {
+    s[list.key] = how === 'replace' ? rules : s[list.key].filter((rule) => !incoming.has(rule.domain)).concat(rules);
+    return s;
+  });
+  const text = how === 'replace' ? t('csvReplaced', [String(settings[list.key].length)]) : t('csvMerged', [String(fresh), String(changed)]);
+  showCsvPanel(list, [el('p', { class: 'csv-title', text })], [csvButton('csvClose', null, () => hideCsvPanel(list))]);
+  panelTimers[list.key] = setTimeout(() => hideCsvPanel(list), 8000);
+}
+
+async function readImport(list, file) {
+  try {
+    offerImport(list, file.name, parseRulesCsv(decodeCsv(new Uint8Array(await file.arrayBuffer())), list.base));
+  } catch {
+    showCsvPanel(list, [el('p', { class: 'csv-title', text: t('csvReadError') })], [csvButton('csvClose', null, () => hideCsvPanel(list))]);
+  }
+}
+
+function bindCsv() {
+  for (const list of LISTS) {
+    const input = byId(list.ids.file);
+    byId(list.ids.exportButton).addEventListener('click', () => exportList(list));
+    byId(list.ids.importButton).addEventListener('click', () => input.click());
+    input.addEventListener('change', () => {
+      const [file] = input.files;
+      input.value = ''; // dieselbe Datei noch einmal wählen löst sonst kein „change“ aus
+      if (file) readImport(list, file);
     });
   }
 }
@@ -494,6 +608,7 @@ async function init() {
   settings = await loadSettings();
   bindSettings();
   bindAddRule();
+  bindCsv();
   bindNav();
   render();
   await Promise.all([refreshPermissions(), renderShortcuts()]);

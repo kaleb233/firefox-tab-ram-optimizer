@@ -180,7 +180,7 @@ function rowElement(row, elapsed) {
       'aria-label': t('rowUnload'),
       disabled: row.active || row.discarded,
     },
-    icon('unload'),
+    icon('sleep'),
   );
   const confirming = confirmId === row.id;
   const classes = `tab${row.active ? ' active' : ''}${row.discarded ? ' unloaded' : ''}${kept ? ' kept' : ''}${confirming ? ' confirming' : ''}`;
@@ -264,7 +264,7 @@ function bind() {
   byId('btn-options').append(icon('sliders'));
   byId('btn-pause').prepend(icon('pause'));
   byId('btn-resume').prepend(icon('play'));
-  byId('btn-others').prepend(icon('unload'));
+  byId('btn-others').prepend(icon('sleep'));
 
   byId('btn-options').addEventListener('click', () => {
     browser.runtime.openOptionsPage().finally(() => window.close());

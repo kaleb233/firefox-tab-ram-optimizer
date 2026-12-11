@@ -39,8 +39,11 @@ function check(name, ok, detail = '') {
   console.log(`${ok ? '✔' : '✖'} ${name}${ok || !detail ? '' : `  → ${detail}`}`);
 }
 
+const downloadDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ram-optimizer-downloads-'));
 let options = new firefox.Options().addArguments('-no-remote', '-new-instance').setPreference('intl.locale.requested', 'de')
-  .setPreference('extensions.webextOptionalPermissionPrompts', false);
+  .setPreference('extensions.webextOptionalPermissionPrompts', false)
+  .setPreference('browser.download.folderList', 2).setPreference('browser.download.dir', downloadDir)
+  .setPreference('browser.download.useDownloadDir', true).setPreference('browser.download.always_ask_before_handling_new_types', false);
 if (!process.env.VISIBLE) options = options.addArguments('-headless');
 const driver = await new Builder().forBrowser('firefox').setFirefoxOptions(options)
   .setFirefoxService(new firefox.ServiceBuilder().addArguments('--allow-system-access')).build();
@@ -204,6 +207,74 @@ try {
   check('Zurück auf „Alle Tabs“: Ausnahmeliste wieder da und unverändert', (await dom(`return document.querySelectorAll('#rules .rule').length`)) === 1);
   await dom(`document.querySelector('#rules .rule [data-role=delete]').click()`);
   await waitFor(async () => (await settingsNow()).siteRules.length === 0, 'Ausnahme wieder gelöscht');
+
+  // CSV-Export und -Import (Ausnahmeliste; die Einschlussliste nutzt denselben Code)
+  const setLists = (patch) => ext(`const { settings } = await browser.storage.local.get('settings'); await browser.storage.local.set({ settings: { ...settings, ...arguments[0] } }); return true;`, patch);
+  const downloaded = async (prefix) => {
+    const name = await waitFor(() => fs.readdirSync(downloadDir).find((f) => f.startsWith(prefix) && f.endsWith('.csv')), `Download ${prefix}`, 10000);
+    await sleep(300);
+    return { name, text: fs.readFileSync(path.join(downloadDir, name), 'utf8') };
+  };
+  const csvFile = (name, content) => { const p = path.join(downloadDir, name); fs.writeFileSync(p, content); return p; };
+  const importCsv = (p) => driver.findElement({ css: '#sites-file' }).sendKeys(p);
+  const panelText = () => dom(`const p = document.getElementById('sites-csv'); return p.hidden ? '' : p.textContent;`);
+  const panelClick = (label) => dom(`[...document.querySelectorAll('#sites-csv button')].find((b) => b.textContent === arguments[0]).click();`, label);
+  const TWO = [{ domain: 'mail.beispiel.de', mode: 'never' }, { domain: 'reddit.com', mode: 'timeout', timeoutMin: 10 }];
+  await setLists({ siteRules: TWO });
+  await waitFor(() => dom(`return document.querySelectorAll('#rules .rule').length === 2`), 'Ausnahmeliste mit zwei Einträgen');
+  await dom(`document.getElementById('sites-export').click()`);
+  const exported = await downloaded('ram-optimizer-ausnahmeliste-');
+  check('CSV-Export: Dateiname mit Liste und Datum', /^ram-optimizer-ausnahmeliste-\d{4}-\d{2}-\d{2}\.csv$/.test(exported.name), exported.name);
+  check('CSV-Export: UTF-8 mit BOM, Semikolon, Zeilenende CRLF, Minuten nur beim eigenen Zeitlimit',
+    exported.text === '\uFEFFDomain;Verhalten;Minuten\r\nmail.beispiel.de;Immer aktiv halten;\r\nreddit.com;Eigenes Zeitlimit;10\r\n', JSON.stringify(exported.text));
+
+  await importCsv(csvFile('fehler.csv', 'Domain;Verhalten;Minuten\r\nkein domain;;\r\nheise.de;Eigenes Zeitlimit;\r\ngolem.de;;\r\n'));
+  await waitFor(async () => (await panelText()).includes('fehler.csv'), 'Import-Abfrage');
+  const shown = await panelText();
+  check('CSV-Import: Abfrage nennt gültige Einträge und übersprungene Zeilen mit Grund',
+    shown.includes('„fehler.csv“ – gültige Einträge: 1') && shown.includes('Übersprungene Zeilen: 2')
+      && shown.includes('Zeile 2: „kein domain“ ist keine gültige Domain') && shown.includes('Zeile 3: Minuten fehlen oder sind ungültig'), shown);
+  await panelClick('Abbrechen');
+  await sleep(300);
+  check('CSV-Import „Abbrechen“: Abfrage zu, Liste unverändert',
+    (await panelText()) === '' && JSON.stringify((await settingsNow()).siteRules) === JSON.stringify(TWO));
+
+  // Excel speichert „CSV (Trennzeichen-getrennt)“ in Windows-1252: ü = 0xFC
+  const ansi = Buffer.concat([Buffer.from('Domain;Verhalten;Minuten\r\nreddit.com;Eigenes Zeitlimit;25\r\ngolem.de;;\r\nm'),
+    Buffer.from([0xfc]), Buffer.from('ller.de;Immer aktiv halten;\r\n')]);
+  await importCsv(csvFile('excel-ansi.csv', ansi));
+  await waitFor(async () => (await panelText()).includes('excel-ansi.csv'), 'Abfrage zur Excel-Datei');
+  check('CSV-Import: Abfrage sagt, was „Liste ersetzen“ löschen würde',
+    (await panelText()).includes('„Liste ersetzen“ löscht Einträge, die nicht in der Datei stehen: 1'), await panelText());
+  await panelClick('Zur Liste hinzufügen');
+  await waitFor(async () => (await settingsNow()).siteRules.length === 4, 'vier Einträge nach dem Hinzufügen');
+  const merged = (await settingsNow()).siteRules;
+  check('CSV-Import „Zur Liste hinzufügen“: Vorhandene bleiben, gleiche Domain nimmt den Wert der Datei, Umlaut aus Windows-1252',
+    JSON.stringify(merged) === JSON.stringify([
+      { domain: 'golem.de', mode: 'never' },
+      { domain: 'mail.beispiel.de', mode: 'never' },
+      { domain: 'reddit.com', mode: 'timeout', timeoutMin: 25 },
+      { domain: 'xn--mller-kva.de', mode: 'never' },
+    ]), JSON.stringify(merged));
+  check('CSV-Import: Rückmeldung „neu: 2, geändert: 1“', (await panelText()).includes('Hinzugefügt – neu: 2, geändert: 1'), await panelText());
+
+  await importCsv(path.join(downloadDir, exported.name));
+  await waitFor(async () => (await panelText()).includes(exported.name), 'Abfrage zur exportierten Datei');
+  await panelClick('Liste ersetzen');
+  await waitFor(async () => (await settingsNow()).siteRules.length === 2, 'Liste ersetzt');
+  check('CSV-Rundreise: Export, dann „Liste ersetzen“ ergibt genau die exportierte Liste',
+    JSON.stringify((await settingsNow()).siteRules) === JSON.stringify(TWO), JSON.stringify((await settingsNow()).siteRules));
+  check('CSV-Import: Rückmeldung „Liste ersetzt – Einträge: 2“', (await panelText()).includes('Liste ersetzt – Einträge: 2'), await panelText());
+  await waitFor(() => dom(`return document.querySelectorAll('#rules .rule').length === 2`), 'Liste neu gezeichnet');
+
+  await setLists({ includeRules: [{ domain: 'www.youtube.com', mode: 'default' }, { domain: 'reddit.com', mode: 'timeout', timeoutMin: 5 }] });
+  await sleep(300);
+  await dom(`document.getElementById('inc-export').click()`);
+  const included = await downloaded('ram-optimizer-einschlussliste-');
+  check('CSV-Export der Einschlussliste: eigener Dateiname, Verhalten „Standardzeit“',
+    included.text === '\uFEFFDomain;Verhalten;Minuten\r\nreddit.com;Eigenes Zeitlimit;5\r\nwww.youtube.com;Standardzeit;\r\n', JSON.stringify(included.text));
+  await setLists({ siteRules: [], includeRules: [] });
+  await waitFor(async () => (await settingsNow()).siteRules.length === 0, 'Listen wieder leer');
 
   // Markierung
   await dom(`document.querySelector('.swatch[data-color="#0061e0"]').click()`);
@@ -474,6 +545,7 @@ try {
   await driver.quit();
   server.close();
   fs.rmSync(buildDir, { recursive: true, force: true });
+  fs.rmSync(downloadDir, { recursive: true, force: true });
   const failed = results.filter((r) => !r.ok).length;
   console.log(`\n${results.length - failed} von ${results.length} Prüfungen bestanden${failed ? `, ${failed} FEHLGESCHLAGEN` : ''}`);
   process.exitCode = failed ? 1 : 0;

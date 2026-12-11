@@ -6,7 +6,27 @@ import { loadSettings } from './settings.js';
 import * as state from './state.js';
 
 export const POPUP_PATH = '/popup/popup.html';
-const ICON_PROTECTED = { 16: '/icons/shield-on.svg', 32: '/icons/shield-on.svg' };
+// Symbol in Symbolleiste und Puzzleteil-Menü: der Mond; mit kleinem grünem Schild, wenn der Tab geschützt ist.
+// Hell oder dunkel wählt der Hintergrund selbst nach dem Farbschema (helles Symbol auf dunkler Oberfläche):
+// theme_icons aus dem Manifest wechselt Firefox nur in der Symbolleiste, im Puzzleteil-Menü bei dunklem
+// Design ohne Theme nicht – und für Symbole aus setIcon (geschützte Tabs) gar nicht.
+const ICON_PLAIN = { light: '/icons/sleep-light.svg', dark: '/icons/sleep-dark.svg' };
+const ICON_PROTECTED = { light: '/icons/sleep-protected-light.svg', dark: '/icons/sleep-protected-dark.svg' };
+const darkScheme = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : null;
+const currentScheme = () => (darkScheme && darkScheme.matches ? 'dark' : 'light');
+const iconFor = (set) => (currentScheme() === 'dark' ? set.light : set.dark);
+const SCHEME_KEY = 'iconScheme'; // storage.session: für welches Farbschema die Symbole zuletzt gesetzt wurden
+
+// Hell/Dunkel gewechselt: geschützte Tabs bekommen die passende Fassung – auch wenn der Hintergrund
+// beim Wechsel geschlafen hat (Aufruf bei Tabwechsel und wenn das Farbschema wechselt).
+export async function syncColorScheme() {
+  const { [SCHEME_KEY]: applied } = await browser.storage.session.get(SCHEME_KEY);
+  if (applied !== currentScheme()) await refreshAllActions();
+}
+
+export function onColorSchemeChange(listener) {
+  if (darkScheme) darkScheme.addEventListener('change', listener);
+}
 
 // Klick auf das Symbol: Schutz umschalten (kein Popup) oder Übersicht öffnen (Popup).
 export async function applyActionMode(settings) {
@@ -28,7 +48,7 @@ export async function refreshAction(tab, settings, protectedIds) {
   const site = isSiteNeverFor(tab.url, s);
   try {
     if (manual || site) {
-      await browser.action.setIcon({ tabId: tab.id, path: ICON_PROTECTED });
+      await browser.action.setIcon({ tabId: tab.id, path: iconFor(ICON_PROTECTED) });
       await browser.action.setTitle({ tabId: tab.id, title: t(manual ? 'actionTitleProtected' : 'actionTitleSite') });
     } else {
       await browser.action.setIcon({ tabId: tab.id, path: null });
@@ -40,8 +60,11 @@ export async function refreshAction(tab, settings, protectedIds) {
 }
 
 export async function refreshAllActions() {
+  const scheme = currentScheme();
+  await browser.action.setIcon({ path: iconFor(ICON_PLAIN) }); // Grundsymbol für alle Tabs ohne eigenes
   const [tabs, settings, ids] = await Promise.all([browser.tabs.query({}), loadSettings(), state.getProtectedIds()]);
   await Promise.all(tabs.map((tab) => refreshAction(tab, settings, ids)));
+  await browser.storage.session.set({ [SCHEME_KEY]: scheme });
 }
 
 export async function refreshBadge(paused) {

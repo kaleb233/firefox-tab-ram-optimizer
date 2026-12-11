@@ -20,6 +20,11 @@ Arbeitsspeicher frei, bleiben in der Tableiste und laden beim Anklicken neu (tec
     Mond-Knopf in der Übersicht fragt bei Tabs außerhalb der Liste nach.
   - Beide Listen bleiben beim Umschalten erhalten. Schnellschalter in Übersicht und Tab-Rechtsklick je Modus:
     „immer aktiv halten“ bzw. „schlafen legen lassen“.
+  - CSV-Export und -Import je Liste (Knöpfe oben rechts in der Karte): Semikolon als Trennzeichen, UTF-8 mit BOM,
+    Spalten Domain;Verhalten;Minuten – öffnet per Doppelklick in Excel. Der Import liest auch Excels
+    „CSV (Trennzeichen-getrennt)“ (Windows-Zeichensatz), Komma oder Tab und eine reine Domain-Spalte; ungültige
+    Zeilen werden mit Zeilennummer gemeldet. Danach „Zur Liste hinzufügen“ (gleiche Domain: Wert aus der Datei)
+    oder „Liste ersetzen“.
 - Beim Aufwachen kommt der Zustand zurück: Scrollposition (mit Textanker, auch bei nachladenden Seiten und
   inneren Scrollbereichen von Web-Apps) und die Stelle von Videos; YouTube bekommt sie zusätzlich als `t=…`
   in die Adresse. Scrollt man selbst, lässt das Addon sofort los. Beides lässt sich in den Einstellungen
@@ -28,9 +33,10 @@ Arbeitsspeicher frei, bleiben in der Tableiste und laden beim Anklicken neu (tec
   oder Firefox eine relevante Änderung meldet (zur Sicherheit spätestens stündlich)
 
 **Tabs schützen**
-- Klick auf das Schild in der Symbolleiste öffnet die Übersicht mit dem Knopf „Diesen Tab aktiv halten“;
+- Klick auf den Mond in der Symbolleiste öffnet die Übersicht mit dem Knopf „Diesen Tab aktiv halten“;
+  ist der Tab geschützt, trägt der Mond unten rechts ein kleines grünes Schild;
   die Zahlen „Aktiv“, „Schlafend“ und „Geschützt“ filtern die Liste (Geschützt kombinierbar)
-- Schneller: Rechtsklick auf das Schild („Diesen Tab aktiv halten“), Rechtsklick auf einen Tab („Aktiv halten“)
+- Schneller: Rechtsklick auf den Mond („Diesen Tab aktiv halten“), Rechtsklick auf einen Tab („Aktiv halten“)
   oder Alt+Umschalt+P. In den Einstellungen lässt sich der Klick auf „Schutz umschalten“ umstellen.
 - Geschützte Tabs sind auch vor Firefox' eigenem Entladen sicher; der Schutz bleibt über Neustarts erhalten
 - Rechtsklick auf das Schild außerdem: alle anderen Tabs schlafen legen, Pause (1 Std. / bis zum Neustart),
@@ -107,12 +113,13 @@ addon/
                 pagestate.js (Scrollposition und Videostelle über das Schlafen)
   content/      content.js (ungespeicherte Eingaben, Logo-/Titel-Markierung)
   popup/        Übersicht (Linksklick auf das Schild)
-  options/      Einstellungen (eigener Tab)
+  options/      Einstellungen (eigener Tab); rulescsv.js liest und schreibt die Listen als CSV
   sidebar/      Tab-Liste in der Seitenleiste
   shared/       ui.css (Farben/Formen hell+dunkel), page.js (Hilfen), rowstate.js (Zustandstexte),
                 i18n.js
   _locales/     de, en
 tests/          Tests (node --test): Logik, Zustandstexte, gleiche Schlüssel in beiden Sprachen
 tools/          Oberflächentest (ui-check.mjs), Schlaf-Zustandstest (sleep-check.mjs) und echte
-                Bildschirmfotos (real-shots.mjs, real-overlay.mjs)
+                Bildschirmfotos (real-shots.mjs, real-overlay.mjs); make-icons.mjs erzeugt die Symbolleisten-Bilder
+                (Mond hell/dunkel, geschützt mit Schild) und das Logo in 16 px – nach neuer Vorlage mit --write
 ```
