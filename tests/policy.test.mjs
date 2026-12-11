@@ -61,7 +61,10 @@ function tab(id, props = {}) {
 
 describe('normalizeDomain', () => {
   it('extracts the host from URLs and input variants', () => {
-    assert.equal(normalizeDomain('https://www.Example.com/path?q=1'), 'www.example.com');
+    assert.equal(normalizeDomain('https://www.Example.com/path?q=1'), 'example.com');
+    assert.equal(normalizeDomain('WWW.Mail.Example.com'), 'mail.example.com');
+    assert.equal(normalizeDomain('www.de'), 'www.de'); // nie nur die Endung
+    assert.equal(normalizeDomain('www2.example.com'), 'www2.example.com');
     assert.equal(normalizeDomain('  Mail.Google.com '), 'mail.google.com');
     assert.equal(normalizeDomain('example.com:8080'), 'example.com');
     assert.equal(normalizeDomain('*.example.com'), 'example.com');

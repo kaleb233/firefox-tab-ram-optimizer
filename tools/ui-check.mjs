@@ -156,8 +156,8 @@ try {
   // Ausnahmeliste
   await setValue('#add-domain', 'https://www.Example.com/pfad?x=1', ['input']);
   await dom(`document.getElementById('rule-add').requestSubmit()`);
-  await waitFor(async () => (await settingsNow()).siteRules.some((r) => r.domain === 'www.example.com' && r.mode === 'never'), 'Regel angelegt');
-  check('Regel anlegen: Adresse wird zur Domain normalisiert', true);
+  await waitFor(async () => (await settingsNow()).siteRules.some((r) => r.domain === 'example.com' && r.mode === 'never'), 'Regel angelegt');
+  check('Regel anlegen: Adresse wird zur Domain ohne „www.“', true);
   check('Regel erscheint in der Liste', (await dom(`return document.querySelectorAll('#rules .rule').length`)) === 1);
   await setValue('#add-domain', '???', ['input']);
   await dom(`document.getElementById('rule-add').requestSubmit()`);
@@ -191,8 +191,8 @@ try {
   check('Leere Einschlussliste sagt, dass dann nichts von selbst einschläft', (await dom(`return !document.getElementById('inc-rules-empty').hidden`)) === true);
   await setValue('#inc-add-domain', 'https://www.YouTube.com/watch?v=1', ['input']);
   await dom(`document.getElementById('inc-rule-add').requestSubmit()`);
-  await waitFor(async () => (await settingsNow()).includeRules.some((r) => r.domain === 'www.youtube.com' && r.mode === 'default'), 'Eintrag angelegt');
-  check('Einschlussliste: Eintrag mit Standardzeit anlegen (Adresse wird zur Domain)', true);
+  await waitFor(async () => (await settingsNow()).includeRules.some((r) => r.domain === 'youtube.com' && r.mode === 'default'), 'Eintrag angelegt');
+  check('Einschlussliste: Eintrag mit Standardzeit anlegen (Adresse wird zur Domain ohne „www.“)', true);
   await setValue('#inc-rules .rule .mode', 'timeout', ['change']);
   await waitFor(async () => (await settingsNow()).includeRules[0].mode === 'timeout', 'Eintrag auf Zeitlimit');
   await setValue('#inc-rules .rule .minutes', '10', ['input', 'change']);
@@ -271,10 +271,26 @@ try {
   await sleep(300);
   await dom(`document.getElementById('inc-export').click()`);
   const included = await downloaded('ram-optimizer-einschlussliste-');
-  check('CSV-Export der Einschlussliste: eigener Dateiname, Verhalten „Standardzeit“',
-    included.text === '\uFEFFDomain;Verhalten;Minuten\r\nreddit.com;Eigenes Zeitlimit;5\r\nwww.youtube.com;Standardzeit;\r\n', JSON.stringify(included.text));
+  check('CSV-Export der Einschlussliste: eigener Dateiname, „Standardzeit“, gespeichertes „www.“ fällt weg',
+    included.text === '\uFEFFDomain;Verhalten;Minuten\r\nreddit.com;Eigenes Zeitlimit;5\r\nyoutube.com;Standardzeit;\r\n', JSON.stringify(included.text));
   await setLists({ siteRules: [], includeRules: [] });
   await waitFor(async () => (await settingsNow()).siteRules.length === 0, 'Listen wieder leer');
+
+  // Tab-Symbol der Einstellungsseite: das Logo – in Firefox' Tableiste und in der Übersicht
+  const optionsTab = await ext(`const tab = await browser.tabs.create({ url: browser.runtime.getURL('options/options.html'), active: false }); return tab.id;`);
+  const favicon = await waitFor(() => ext(`return (await browser.tabs.get(arguments[0])).favIconUrl || '';`, optionsTab), 'Tab-Symbol gesetzt');
+  // Firefox meldet das Tab-Symbol einer Addon-Seite als data:-Adresse mit den Bytes der Bilddatei
+  const logoData = ['app-16.png', 'app-32.png'].map((name) => `data:image/png;base64,${fs.readFileSync(path.join(root, 'addon', 'icons', name)).toString('base64')}`);
+  check('Einstellungsseite: Tab-Symbol ist das Logo', logoData.includes(favicon), favicon.slice(0, 60));
+  const optionsWindow = await ext(`return (await browser.tabs.get(arguments[0])).windowId;`, optionsTab);
+  const returnTo = await driver.getCurrentUrl();
+  await driver.get(`${url('popup/popup.html')}?windowId=${optionsWindow}`);
+  const rowIcon = await waitFor(() => dom(`const row = [...document.querySelectorAll('#list .tab')].find((r) => r.querySelector('.tab-title').textContent === 'Einstellungen');
+    return row ? row.querySelector('img').getAttribute('src') : '';`), 'Zeile der Einstellungsseite');
+  check('Übersicht: Zeile der Einstellungsseite zeigt das Logo', rowIcon === favicon, rowIcon.slice(0, 60));
+  await ext('await browser.tabs.remove(arguments[0]); return true;', optionsTab);
+  await driver.get(returnTo);
+  await sleep(500);
 
   // Markierung
   await dom(`document.querySelector('.swatch[data-color="#0061e0"]').click()`);

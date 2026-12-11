@@ -14,7 +14,7 @@ Arbeitsspeicher frei, bleiben in der Tableiste und laden beim Anklicken neu (tec
   einzeln abschaltbar – Tabs mit ungespeicherten Eingaben, Kamera/Mikrofon/Bildschirmfreigabe, Ton, angepinnte Tabs
 - Zwei Modi (Einstellungen → Schlafen legen → „Was schläft ein?“):
   - **Alle Tabs – außer der Ausnahmeliste** (Standard): Ausnahmeliste mit „immer aktiv halten“ oder eigenem
-    Zeitlimit, gilt für Domain und Subdomains
+    Zeitlimit, gilt für Domain und Subdomains (ein führendes „www.“ fällt beim Eintragen und beim CSV-Import weg)
   - **Nur Tabs von der Einschlussliste**: nur diese Seiten schlafen ein (Standardzeit oder eigenes Zeitlimit),
     alle anderen bleiben aktiv. „Andere Tabs schlafen legen“ betrifft dann nur Tabs von der Liste; der
     Mond-Knopf in der Übersicht fragt bei Tabs außerhalb der Liste nach.

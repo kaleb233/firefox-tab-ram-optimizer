@@ -10,8 +10,8 @@ const SITES = [
   { domain: 'reddit.com', mode: 'timeout', timeoutMin: 10 },
 ];
 const INCLUDES = [
-  { domain: 'www.youtube.com', mode: 'default' },
   { domain: 'xn--mller-kva.de', mode: 'timeout', timeoutMin: 1440 },
+  { domain: 'youtube.com', mode: 'default' },
 ];
 
 describe('csv export', () => {
@@ -38,11 +38,11 @@ describe('csv export', () => {
 });
 
 describe('csv import', () => {
-  it('reads a plain column of domains, addresses and blank lines', () => {
-    const { rules, skipped } = parseRulesCsv('youtube.com\r\nhttps://www.Example.com/pfad?x=1\r\n\r\n;;\r\n*.heise.de\n', 'default');
+  it('reads a plain column of domains, addresses and blank lines (without "www.")', () => {
+    const { rules, skipped } = parseRulesCsv('youtube.com\r\nhttps://www.Example.com/pfad?x=1\r\n\r\n;;\r\n*.heise.de\nwww.youtube.com\n', 'default');
     assert.deepEqual(rules, [
       { domain: 'youtube.com', mode: 'default' },
-      { domain: 'www.example.com', mode: 'default' },
+      { domain: 'example.com', mode: 'default' },
       { domain: 'heise.de', mode: 'default' },
     ]);
     assert.deepEqual(skipped, []);

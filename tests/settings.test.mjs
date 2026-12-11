@@ -46,8 +46,8 @@ describe('normalizeRules', () => {
     ]);
     assert.deepEqual(rules, [
       { domain: 'a.com', mode: 'timeout', timeoutMin: 15 },
+      { domain: 'b.com', mode: 'never' },
       { domain: 'c.com', mode: 'never' },
-      { domain: 'www.b.com', mode: 'never' },
     ]);
   });
 
@@ -75,7 +75,13 @@ describe('sleep mode and inclusion list', () => {
     });
     assert.deepEqual(s.includeRules, [
       { domain: 'reddit.com', mode: 'timeout', timeoutMin: MAX_TIMEOUT_MIN },
-      { domain: 'www.youtube.com', mode: 'default' },
+      { domain: 'youtube.com', mode: 'default' },
+    ]);
+  });
+
+  it('turns stored "www." entries into the domain and merges duplicates', () => {
+    assert.deepEqual(normalizeRules([{ domain: 'www.a.de', mode: 'never' }, { domain: 'a.de', mode: 'timeout', timeoutMin: 5 }]), [
+      { domain: 'a.de', mode: 'timeout', timeoutMin: 5 },
     ]);
   });
 

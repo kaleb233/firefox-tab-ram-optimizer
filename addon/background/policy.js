@@ -18,7 +18,9 @@ export const REASONS = Object.freeze([
   'pinned',
 ]);
 
-// Macht aus einer Eingabe wie "https://www.Example.com/pfad" einen Hostnamen ("www.example.com").
+// Macht aus einer Eingabe wie "https://www.Example.com/pfad" einen Listen-Eintrag ("example.com").
+// Ein führendes "www." fällt weg – ein Eintrag gilt ohnehin für alle Subdomains (wie beim Schnellschalter) –,
+// aber nur, wenn danach noch eine Domain mit Punkt bleibt: aus "www.de" wird nie "de".
 // Liefert '' für alles, was keine brauchbare Domain ist.
 export function normalizeDomain(input) {
   if (typeof input !== 'string') return '';
@@ -39,6 +41,7 @@ export function normalizeDomain(input) {
     return '';
   }
   if (!host || host.startsWith('.') || host.includes('..') || !/^[a-z0-9.-]+$/.test(host)) return '';
+  if (host.startsWith('www.') && host.slice(4).includes('.')) host = host.slice(4);
   return host;
 }
 
