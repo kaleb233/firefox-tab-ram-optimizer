@@ -39,7 +39,7 @@ Arbeitsspeicher frei, bleiben in der Tableiste und laden beim Anklicken neu (tec
 - Schneller: Rechtsklick auf den Mond („Diesen Tab aktiv halten“), Rechtsklick auf einen Tab („Aktiv halten“)
   oder Alt+Umschalt+P. In den Einstellungen lässt sich der Klick auf „Schutz umschalten“ umstellen.
 - Geschützte Tabs sind auch vor Firefox' eigenem Entladen sicher; der Schutz bleibt über Neustarts erhalten
-- Rechtsklick auf das Schild außerdem: alle anderen Tabs schlafen legen, Pause (1 Std. / bis zum Neustart),
+- Rechtsklick auf den Mond außerdem: alle anderen Tabs schlafen legen, Pause (1 Std. / bis zum Neustart),
   Einstellungen
 
 **Markierung geschützter Tabs** (in den Einstellungen wählbar, kombinierbar)
@@ -78,6 +78,7 @@ npm run test:ui                                  # Funktionstest aller Oberfläc
 npm run shots                                    # echte Bildschirmfotos (hell) nach out/: Übersicht, Seitenleiste, Einstellungen
 node tools/real-shots.mjs out/x dark             # dunkel; TABS=20 für viele Tabs, LOCALE=en für Englisch
 node tools/real-overlay.mjs out light            # Übersicht + Firefox-Menü ☰ zum Vergleich
+node tools/store-shots.mjs                        # Shop-Bildschirmfotos 1280 × 800 (de, en) → store/screenshots/
 npm run test:sleep                               # Zustand über das Schlafen: Scrollen, Videos, YouTube (unsichtbar)
 ```
 
@@ -118,6 +119,7 @@ addon/
   shared/       ui.css (Farben/Formen hell+dunkel), page.js (Hilfen), rowstate.js (Zustandstexte),
                 i18n.js
   _locales/     de, en
+store/          Shop-Angaben für addons.mozilla.org (listing.md) und Bildschirmfotos (screenshots/de, screenshots/en)
 tests/          Tests (node --test): Logik, Zustandstexte, gleiche Schlüssel in beiden Sprachen
 tools/          Oberflächentest (ui-check.mjs), Schlaf-Zustandstest (sleep-check.mjs) und echte
                 Bildschirmfotos (real-shots.mjs, real-overlay.mjs); make-icons.mjs erzeugt die Symbolleisten-Bilder

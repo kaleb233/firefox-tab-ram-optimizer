@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><title>Shop-Angaben – RAM Optimizer</title>
+<style>
+  :root { color-scheme: light dark; --line: #d7d7de; --soft: #f3f3f6; --accent: #0061e0; }
+  @media (prefers-color-scheme: dark) { :root { --line: #3a3944; --soft: #2b2a33; --accent: #73a7f3; } }
+  body { max-width: 900px; margin: 24px auto 64px; padding: 0 20px; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; }
+  h1 { font-size: 24px; } h2 { margin-top: 36px; font-size: 19px; border-bottom: 1px solid var(--line); padding-bottom: 4px; }
+  h3 { margin-top: 20px; font-size: 16px; }
+  table { border-collapse: collapse; width: 100%; } th, td { border: 1px solid var(--line); padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: var(--soft); }
+  code { background: var(--soft); padding: 1px 5px; border-radius: 4px; font-size: 14px; }
+  .box { position: relative; margin: 8px 0 16px; }
+  pre, blockquote { margin: 0; padding: 12px 14px; padding-right: 110px; background: var(--soft); border-radius: 8px; white-space: pre-wrap; font: inherit; }
+  .box > .copy { position: absolute; top: 8px; right: 8px; }
+  button.copy { padding: 3px 12px; border: 1px solid var(--accent); border-radius: 6px; background: transparent; color: var(--accent); font: inherit; font-size: 13px; cursor: pointer; }
+  button.copy.done { background: var(--accent); color: #fff; }
+</style></head><body>
+<h1>Shop-Angaben für addons.mozilla.org – Version 0.8.0</h1>
+<p>Zum Kopieren ins Einreichformular. Hauptsprache des Addons ist Englisch (<code>default_locale: en</code>); die deutschen Texte kommen als Übersetzung dazu (im Developer Hub auf der Shop-Seite die Sprache umschalten).</p>
+<h2>Allgemein</h2>
+<table><thead><tr><th>Feld</th><th>Eintrag</th></tr></thead><tbody><tr><td>Name</td><td><code>RAM Optimizer</code> (kommt aus dem Manifest) <button class="copy" type="button" data-copy="RAM Optimizer">Kopieren</button></td></tr><tr><td>Adresse der Shop-Seite</td><td><code>ram-optimizer</code> <button class="copy" type="button" data-copy="ram-optimizer">Kopieren</button></td></tr><tr><td>Kategorie</td><td><code>Tabs</code> <button class="copy" type="button" data-copy="Tabs">Kopieren</button></td></tr><tr><td>Tags (freiwillig)</td><td><code>tabs, memory, performance, tab suspender, discard</code> <button class="copy" type="button" data-copy="tabs, memory, performance, tab suspender, discard">Kopieren</button></td></tr><tr><td>Support-E-Mail</td><td>leer lassen</td></tr><tr><td>Support-Website</td><td><code>https://github.com/kaleb233/firefox-tab-ram-optimizer/issues</code> – erst eintragen, wenn das Projekt öffentlich auf GitHub liegt <button class="copy" type="button" data-copy="https://github.com/kaleb233/firefox-tab-ram-optimizer/issues">Kopieren</button></td></tr><tr><td>Homepage</td><td><code>https://github.com/kaleb233/firefox-tab-ram-optimizer</code> – ebenso <button class="copy" type="button" data-copy="https://github.com/kaleb233/firefox-tab-ram-optimizer">Kopieren</button></td></tr><tr><td>Lizenz</td><td><code>MIT License</code> <button class="copy" type="button" data-copy="MIT License">Kopieren</button></td></tr><tr><td>Datenschutzerklärung</td><td>keine – das Addon sammelt und sendet keine Daten</td></tr><tr><td>Quellcode einreichen</td><td>Nein – nicht minifiziert, kein Build-Schritt</td></tr><tr><td>Plattform</td><td>nur Firefox, nicht Android</td></tr></tbody></table>
+<h2>Zusammenfassung (höchstens 250 Zeichen)</h2>
+<p><strong>English</strong> (193 Zeichen)</p>
+<div class="box"><blockquote>Puts tabs you haven't used for a while to sleep and frees their memory. Important tabs stay active, unsaved input is protected, and scroll position and video time come back when a tab wakes up.</blockquote><button class="copy" type="button" data-copy="Puts tabs you haven't used for a while to sleep and frees their memory. Important tabs stay active, unsaved input is protected, and scroll position and video time come back when a tab wakes up.">Kopieren</button></div>
+<p><strong>Deutsch</strong> (224 Zeichen)</p>
+<div class="box"><blockquote>Legt Tabs schlafen, die du eine Weile nicht benutzt hast, und gibt ihren Arbeitsspeicher frei. Wichtige Tabs bleiben aktiv, ungespeicherte Eingaben sind geschützt, Scrollposition und Videostelle kommen beim Aufwachen zurück.</blockquote><button class="copy" type="button" data-copy="Legt Tabs schlafen, die du eine Weile nicht benutzt hast, und gibt ihren Arbeitsspeicher frei. Wichtige Tabs bleiben aktiv, ungespeicherte Eingaben sind geschützt, Scrollposition und Videostelle kommen beim Aufwachen zurück.">Kopieren</button></div>
+<h2>Beschreibung</h2>
+<h3>English</h3>
+<div class="box"><pre>RAM Optimizer puts tabs you haven't used for a while to sleep. Sleeping tabs free their memory but stay in the tab bar and reload when you click them – Firefox stays lean even after days without a restart.
+
+PUT TABS TO SLEEP
+• After a time you choose (default 30 minutes, your own value in minutes or hours)
+• Stay active automatically: tabs playing audio, tabs using the camera, microphone or screen sharing, tabs with unsaved input and pinned tabs (each can be turned off)
+• Two modes: all tabs except an exception list – or only tabs from an inclusion list
+• When a tab wakes up, its scroll position and video time come back (can be turned off)
+
+KEEP TABS ACTIVE
+• One click in the overview, a right-click on the tab or Alt+Shift+P
+• Protected tabs are also safe from Firefox's own tab unloading – across restarts
+• Choose how protected tabs are marked: ring or dot on the tab icon, a sign before the title, a Firefox tab group, the colour of the selected tab or a sidebar with all tabs
+
+OVERVIEW
+• All tabs with a countdown, filters for active, sleeping and protected tabs
+• Put single tabs or all other tabs to sleep right away, pause the automation
+
+ALSO
+• Maximum number of active tabs
+• Reload protected tabs while you are away (for mail and chat pages that grow over days)
+• Export and import the exception and inclusion list as CSV (opens directly in Excel)
+• Optional reminder to restart Firefox after a few days
+• English and German
+
+PRIVACY
+The add-on does not collect or send any data. Everything stays in your Firefox.
+
+NOTE
+An add-on cannot measure memory use – Firefox offers no interface for it. That's why RAM Optimizer works with time and a maximum number of active tabs.</pre><button class="copy" type="button">Kopieren</button></div>
+<h3>Deutsch</h3>
+<div class="box"><pre>RAM Optimizer legt Tabs schlafen, die du eine Weile nicht benutzt hast. Schlafende Tabs geben ihren Arbeitsspeicher frei, bleiben aber in der Tableiste und laden beim Anklicken neu – so bleibt Firefox auch nach Tagen ohne Neustart schlank.
+
+SCHLAFEN LEGEN
+• Nach einer Zeit deiner Wahl (Standard 30 Minuten, eigener Wert in Minuten oder Stunden)
+• Bleiben automatisch aktiv: Tabs mit Ton, mit Kamera, Mikrofon oder Bildschirmfreigabe, mit ungespeicherten Eingaben und angepinnte Tabs (jeweils abschaltbar)
+• Zwei Modi: alle Tabs außer einer Ausnahmeliste – oder nur Tabs von einer Einschlussliste
+• Beim Aufwachen kommen Scrollposition und Videostelle zurück (abschaltbar)
+
+TABS AKTIV HALTEN
+• Ein Klick in der Übersicht, ein Rechtsklick auf den Tab oder Alt+Umschalt+P
+• Geschützte Tabs sind auch vor Firefox' eigenem Entladen sicher – über Neustarts hinweg
+• Wählbare Markierung geschützter Tabs: Ring oder Punkt am Tab-Logo, Zeichen vor dem Titel, Firefox-Tabgruppe, Farbe des ausgewählten Tabs oder eine Seitenleiste mit allen Tabs
+
+ÜBERSICHT
+• Alle Tabs mit Countdown, Filter für aktive, schlafende und geschützte Tabs
+• Einzelne oder alle anderen Tabs sofort schlafen legen, Automatik pausieren
+
+AUSSERDEM
+• Höchstzahl aktiver Tabs
+• Geschützte Tabs neu laden, während du weg bist (für über Tage gewachsene Mail- und Chat-Seiten)
+• Ausnahme- und Einschlussliste als CSV exportieren und importieren (öffnet direkt in Excel)
+• Auf Wunsch Erinnerung an einen Neustart nach einigen Tagen
+• Deutsch und Englisch
+
+DATENSCHUTZ
+Das Addon sammelt und sendet keine Daten. Alles bleibt in deinem Firefox.
+
+HINWEIS
+Ein Addon kann den Arbeitsspeicher nicht messen – Firefox bietet dafür keine Schnittstelle. Deshalb arbeitet RAM Optimizer mit Zeit und einer Höchstzahl aktiver Tabs.</pre><button class="copy" type="button">Kopieren</button></div>
+<h2>Versionshinweise 0.8.0</h2>
+<p class="item"><strong>English:</strong> First public version – test phase before 1.0. <button class="copy" type="button" data-copy="First public version – test phase before 1.0.">Kopieren</button></p>
+<p class="item"><strong>Deutsch:</strong> Erste öffentliche Version – Testphase vor 1.0. <button class="copy" type="button" data-copy="Erste öffentliche Version – Testphase vor 1.0.">Kopieren</button></p>
+<h2>Notiz für die Prüfer (Feld „Notes to Reviewer“, englisch)</h2>
+<div class="box"><pre>RAM Optimizer puts inactive tabs to sleep (tabs.discard) after a configurable time and keeps chosen tabs active. No remote code, no network requests, no data collection – all data stays in storage.local / storage.session. The code is plain, unminified JavaScript (ES modules); the package is the addon/ folder as is (web-ext build), no build step.
+
+Permissions:
+- tabs: read tab URL, title and state to decide which tabs may sleep and to show the overview.
+- &lt;all_urls&gt; + content script: detects unsaved form input (such tabs are never put to sleep), tells the background when a page has loaded (to restore its scroll position) and draws the optional markers for protected tabs (ring/dot on the favicon, sign before the title).
+- scripting: saves the scroll position and video time of a tab right before it sleeps and restores them when it wakes up (executeScript with a self-contained function; only while the user has these options on).
+- storage: settings and lists.
+- alarms: wakes the background only when the next tab is due.
+- menus: entries in the tab and toolbar context menus.
+- sessions: remembers per tab across browser restarts whether it is protected (sessions.setTabValue), plus two small bookkeeping values (time of the last idle reload, tab-group marker).
+- theme: optional marker that colours the selected tab when it is protected.
+- idle: optional reload of protected tabs while the user is idle.
+- notifications: optional restart reminder (off by default).
+- tabGroups (optional permission, requested only when the user turns the marker on): marker via a Firefox tab group.
+
+How to test: open a few websites and click the moon icon (toolbar or Extensions menu) to see the overview. In the settings set &quot;Put tabs to sleep after&quot; to a custom value of 1 minute and switch to another tab – after a minute the inactive tabs go to sleep (the overview shows it). &quot;Keep this tab active&quot; protects a tab: it is never put to sleep.</pre><button class="copy" type="button">Kopieren</button></div>
+<h2>Bildschirmfotos (1280 × 800)</h2>
+<p>Im Shop gelten die Bilder für alle Sprachen, nur die Bildunterschriften gibt es je Sprache. Vorschlag: die englischen Bilder aus <code>store/screenshots/en/</code> hochladen (die deutschen liegen in <code>store/screenshots/de/</code>). Neu erzeugen: <code>node tools/store-shots.mjs</code>.</p>
+<table><thead><tr><th>Datei</th><th>Bildunterschrift English</th><th>Bildunterschrift Deutsch</th></tr></thead><tbody><tr><td><code>1-uebersicht.png</code></td><td>Overview: all tabs with countdown – protect a tab or put it to sleep with one click <button class="copy" type="button" data-copy="Overview: all tabs with countdown – protect a tab or put it to sleep with one click">Kopieren</button></td><td>Übersicht: alle Tabs mit Countdown – Tabs schützen oder schlafen legen mit einem Klick <button class="copy" type="button" data-copy="Übersicht: alle Tabs mit Countdown – Tabs schützen oder schlafen legen mit einem Klick">Kopieren</button></td></tr><tr><td><code>2-schlafen-legen.png</code></td><td>Choose what goes to sleep, after how long, and what comes back when a tab wakes up <button class="copy" type="button" data-copy="Choose what goes to sleep, after how long, and what comes back when a tab wakes up">Kopieren</button></td><td>Was schläft ein, nach welcher Zeit – und was beim Aufwachen zurückkommt <button class="copy" type="button" data-copy="Was schläft ein, nach welcher Zeit – und was beim Aufwachen zurückkommt">Kopieren</button></td></tr><tr><td><code>3-ausnahmeliste.png</code></td><td>Exception list with own time limits, CSV export and import <button class="copy" type="button" data-copy="Exception list with own time limits, CSV export and import">Kopieren</button></td><td>Ausnahmeliste mit eigenem Zeitlimit, CSV-Export und -Import <button class="copy" type="button" data-copy="Ausnahmeliste mit eigenem Zeitlimit, CSV-Export und -Import">Kopieren</button></td></tr><tr><td><code>4-markierung.png</code></td><td>Mark protected tabs the way you like <button class="copy" type="button" data-copy="Mark protected tabs the way you like">Kopieren</button></td><td>Geschützte Tabs so markieren, wie du willst <button class="copy" type="button" data-copy="Geschützte Tabs so markieren, wie du willst">Kopieren</button></td></tr></tbody></table>
+<script>
+document.addEventListener('click', async (event) => {
+  const button = event.target.closest('button.copy');
+  if (!button) return;
+  const value = button.dataset.copy ?? button.parentElement.querySelector('pre, blockquote').textContent;
+  try {
+    await navigator.clipboard.writeText(value);
+  } catch {
+    const area = Object.assign(document.createElement('textarea'), { value });
+    document.body.append(area);
+    area.select();
+    document.execCommand('copy');
+    area.remove();
+  }
+  button.textContent = 'Kopiert ✓';
+  button.classList.add('done');
+  setTimeout(() => { button.textContent = 'Kopieren'; button.classList.remove('done'); }, 1500);
+});
+</script>
+</body></html>
