@@ -17,8 +17,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   // weniger ein), 'all' = alle Tabs außer der Ausnahmeliste (siteRules)
   sleepMode: 'listed',
   siteRules: [],
-  // Neu installiert steht youtube.com auf der Einschlussliste.
-  includeRules: Object.freeze([Object.freeze({ domain: 'youtube.com', mode: 'default' })]),
+  includeRules: [], // startet leer: bis Seiten eingetragen sind, schläft kein Tab von selbst ein
   actionClick: 'overview',
   overviewAllWindows: false,
   // Markierung geschützter Tabs
@@ -120,11 +119,11 @@ export function normalizeSettings(raw) {
   // Bis Version 1 war "toggle" der Standard; auf Wunsch öffnet der Klick jetzt die Übersicht.
   const fromVersion = Number(src.version) || 0;
   out.actionClick = fromVersion >= 2 && src.actionClick === 'toggle' ? 'toggle' : 'overview';
-  // Gespeichert, aber ohne Modus: Einstellungen aus der Zeit vor den zwei Modi – die behalten „Alle Tabs“
-  // und eine leere Einschlussliste, statt still auf „Nur Einschlussliste“ umzuspringen.
+  // Gespeichert, aber ohne Modus: Einstellungen aus der Zeit vor den zwei Modi – die behalten „Alle Tabs“,
+  // statt still auf „Nur Einschlussliste“ mit leerer Liste umzuspringen (dann schliefe nichts mehr ein).
   out.sleepMode = SLEEP_MODES.includes(src.sleepMode) ? src.sleepMode : stored ? 'all' : DEFAULT_SETTINGS.sleepMode;
   out.siteRules = normalizeRules(src.siteRules);
-  out.includeRules = normalizeIncludeRules(stored ? src.includeRules : DEFAULT_SETTINGS.includeRules);
+  out.includeRules = normalizeIncludeRules(src.includeRules);
   out.markColor = /^#[0-9a-f]{6}$/i.test(String(src.markColor ?? '')) ? src.markColor.toLowerCase() : DEFAULT_SETTINGS.markColor;
   return out;
 }

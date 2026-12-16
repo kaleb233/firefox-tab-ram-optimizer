@@ -39,7 +39,7 @@ RAM Optimizer puts tabs you haven't used for a while to sleep. Sleeping tabs fre
 PUT TABS TO SLEEP
 • After a time you choose (default 30 minutes, your own value in minutes or hours)
 • Stay active automatically: tabs playing audio, tabs using the camera, microphone or screen sharing, tabs with unsaved input and pinned tabs (each can be turned off)
-• Two modes: only tabs from an inclusion list (default, starts with YouTube) – or all tabs except an exception list
+• Two modes: all tabs except an exception list – or only tabs from an inclusion list
 • When a tab wakes up, its scroll position and video time come back (can be turned off)
 
 KEEP TABS ACTIVE
@@ -73,7 +73,7 @@ RAM Optimizer legt Tabs schlafen, die du eine Weile nicht benutzt hast. Schlafen
 SCHLAFEN LEGEN
 • Nach einer Zeit deiner Wahl (Standard 30 Minuten, eigener Wert in Minuten oder Stunden)
 • Bleiben automatisch aktiv: Tabs mit Ton, mit Kamera, Mikrofon oder Bildschirmfreigabe, mit ungespeicherten Eingaben und angepinnte Tabs (jeweils abschaltbar)
-• Zwei Modi: nur Tabs von einer Einschlussliste (Standard, anfangs mit YouTube) – oder alle Tabs außer einer Ausnahmeliste
+• Zwei Modi: alle Tabs außer einer Ausnahmeliste – oder nur Tabs von einer Einschlussliste
 • Beim Aufwachen kommen Scrollposition und Videostelle zurück (abschaltbar)
 
 TABS AKTIV HALTEN

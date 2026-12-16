@@ -59,10 +59,10 @@ describe('normalizeRules', () => {
 });
 
 describe('sleep mode and inclusion list', () => {
-  it('starts a fresh install with "only the inclusion list" and youtube.com on it', () => {
+  it('starts a fresh install with "only the inclusion list" and an empty list', () => {
     const s = normalizeSettings(undefined);
     assert.equal(s.sleepMode, 'listed');
-    assert.deepEqual(s.includeRules, [{ domain: 'youtube.com', mode: 'default' }]);
+    assert.deepEqual(s.includeRules, []);
     assert.deepEqual(s.siteRules, []);
   });
 
@@ -70,27 +70,14 @@ describe('sleep mode and inclusion list', () => {
     assert.deepEqual(normalizeSettings(normalizeSettings(undefined)), normalizeSettings(undefined));
   });
 
-  it('hands out a copy of the preset list, never the defaults themselves', () => {
-    const s = normalizeSettings(undefined);
-    s.includeRules.push({ domain: 'reddit.com', mode: 'default' });
-    s.includeRules[0].mode = 'timeout';
-    assert.deepEqual(normalizeSettings(undefined).includeRules, [{ domain: 'youtube.com', mode: 'default' }]);
-  });
-
-  it('keeps "all tabs" and an empty inclusion list for settings saved before there were two modes', () => {
-    const s = normalizeSettings({ version: 2, timeoutMin: 45 });
-    assert.equal(s.sleepMode, 'all');
-    assert.deepEqual(s.includeRules, []);
+  it('keeps "all tabs" for settings saved before there were two modes', () => {
+    assert.equal(normalizeSettings({ version: 2, timeoutMin: 45 }).sleepMode, 'all');
   });
 
   it('accepts only known modes', () => {
     assert.equal(normalizeSettings({ sleepMode: 'listed' }).sleepMode, 'listed');
     assert.equal(normalizeSettings({ sleepMode: 'all' }).sleepMode, 'all');
     assert.equal(normalizeSettings({ sleepMode: 'irgendwas' }).sleepMode, 'all');
-  });
-
-  it('keeps an emptied inclusion list empty', () => {
-    assert.deepEqual(normalizeSettings({ sleepMode: 'listed', includeRules: [] }).includeRules, []);
   });
 
   it('normalizes inclusion entries: domain, standard time or own time limit', () => {

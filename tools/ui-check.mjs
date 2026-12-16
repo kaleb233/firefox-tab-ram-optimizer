@@ -98,9 +98,10 @@ try {
   await waitFor(() => dom(`return document.querySelectorAll('select#timeout-preset option').length > 0`), 'Optionen geladen');
   check('Sprache: deutsche Texte', (await dom(`return document.querySelector('h1').textContent`)) === 'Einstellungen');
   check('Zugriff auf Webseiten erteilt (Selenium-Installation)', (await dom(`return document.getElementById('access-status').textContent`)).includes('erteilt'));
-  check('Neu installiert: Modus „Nur Tabs von der Einschlussliste“ mit youtube.com ist voreingestellt',
+  check('Neu installiert: Modus „Nur Tabs von der Einschlussliste“ ist voreingestellt, die Liste ist leer',
     (await dom(`return document.querySelector('input[name=sleepMode][value=listed]').checked && !document.getElementById('include').hidden
-      && document.getElementById('sites').hidden && [...document.querySelectorAll('#inc-rules .rule')].map((li) => li.dataset.domain).join() === 'youtube.com'`)) === true);
+      && document.getElementById('sites').hidden && document.querySelectorAll('#inc-rules .rule').length === 0
+      && !document.getElementById('inc-rules-empty').hidden`)) === true);
 
   // about:-Seiten: Firefox lässt Addons sie nicht öffnen – deshalb Kopier-Links statt echter Links
   check('Zugriff-Karte: about:addons und about:processes als Kopier-Links',
@@ -213,10 +214,6 @@ try {
   await waitFor(() => dom(`return !document.getElementById('include').hidden`), 'Einschlussliste sichtbar');
   check('Modus „Nur Einschlussliste“: Einschlussliste statt Ausnahmeliste, auch in der Navigation',
     (await dom(`return document.getElementById('sites').hidden && !document.querySelector('.nav a[href="#include"]').hidden && document.querySelector('.nav a[href="#sites"]').hidden`)) === true);
-  check('Voreingestellter Eintrag youtube.com mit Standardzeit ist beim Umschalten erhalten geblieben',
-    JSON.stringify((await settingsNow()).includeRules) === JSON.stringify([{ domain: 'youtube.com', mode: 'default' }]), JSON.stringify((await settingsNow()).includeRules));
-  await dom(`document.querySelector('#inc-rules .rule [data-role=delete]').click()`);
-  await waitFor(async () => (await settingsNow()).includeRules.length === 0, 'voreingestellten Eintrag gelöscht');
   check('Leere Einschlussliste sagt, dass dann nichts von selbst einschläft', (await dom(`return !document.getElementById('inc-rules-empty').hidden`)) === true);
   await setValue('#inc-add-domain', 'https://www.YouTube.com/watch?v=1', ['input']);
   await dom(`document.getElementById('inc-rule-add').requestSubmit()`);
