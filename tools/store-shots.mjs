@@ -118,7 +118,7 @@ async function prepare({ driver, ext }, lang) {
     return { windowId: main.id, mail: id('mail'), sleeper: id(arguments[0]) };`, lang === 'de' ? 'rezepte' : 'recipes');
   await ext(`
     const { settings } = await browser.storage.local.get('settings');
-    await browser.storage.local.set({ settings: { ...(settings || {}), siteRules: arguments[0] } });
+    await browser.storage.local.set({ settings: { ...(settings || {}), sleepMode: 'all', siteRules: arguments[0] } });
     await browser.runtime.sendMessage({ type: 'setProtect', tabId: arguments[1], on: true });
     await browser.tabs.discard(arguments[2]);
     return true;`, RULES, ids.mail, ids.sleeper);

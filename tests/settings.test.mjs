@@ -59,9 +59,24 @@ describe('normalizeRules', () => {
 });
 
 describe('sleep mode and inclusion list', () => {
-  it('defaults to "all tabs" and accepts only known modes', () => {
-    assert.equal(normalizeSettings({}).sleepMode, 'all');
+  it('starts a fresh install with "only the inclusion list" and an empty list', () => {
+    const s = normalizeSettings(undefined);
+    assert.equal(s.sleepMode, 'listed');
+    assert.deepEqual(s.includeRules, []);
+    assert.deepEqual(s.siteRules, []);
+  });
+
+  it('keeps the defaults of a fresh install once they are saved', () => {
+    assert.deepEqual(normalizeSettings(normalizeSettings(undefined)), normalizeSettings(undefined));
+  });
+
+  it('keeps "all tabs" for settings saved before there were two modes', () => {
+    assert.equal(normalizeSettings({ version: 2, timeoutMin: 45 }).sleepMode, 'all');
+  });
+
+  it('accepts only known modes', () => {
     assert.equal(normalizeSettings({ sleepMode: 'listed' }).sleepMode, 'listed');
+    assert.equal(normalizeSettings({ sleepMode: 'all' }).sleepMode, 'all');
     assert.equal(normalizeSettings({ sleepMode: 'irgendwas' }).sleepMode, 'all');
   });
 

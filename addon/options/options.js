@@ -4,6 +4,7 @@ import { MAX_TIMEOUT_MIN, MIN_TIMEOUT_MIN, normalizeDomain } from '../background
 import { normalizeSettings, saveSettings, loadSettings, SETTINGS_KEY, updateSettings } from '../background/settings.js';
 import { formatDuration, localizePage, t } from '../shared/i18n.js';
 import { applyAccent, el, icon, send } from '../shared/page.js';
+import { linkAboutPages } from './aboutlinks.js';
 import { decodeCsv, parseRulesCsv, rulesToCsv } from './rulescsv.js';
 
 const byId = (id) => document.getElementById(id);
@@ -548,6 +549,57 @@ async function copyCss() {
   }, 1800);
 }
 
+// --- about:-Seiten: Kopier-Links (Firefox lässt Addons sie nicht öffnen, siehe aboutlinks.js) ---------
+
+const noteTimers = new WeakMap();
+
+// Kopiert kurzen Text; ohne Clipboard-API über ein unsichtbares Textfeld. Der Fokus bleibt, wo er war.
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const focused = document.activeElement;
+    const area = el('textarea', { class: 'copy-buffer', readonly: true, 'aria-hidden': 'true', tabindex: '-1' });
+    area.value = text;
+    document.body.append(area);
+    area.select();
+    let copied = false;
+    try {
+      copied = document.execCommand('copy');
+    } catch {
+      copied = false;
+    }
+    area.remove();
+    focused?.focus();
+    return copied;
+  }
+}
+
+function aboutLink(page) {
+  return el(
+    'button',
+    { class: 'about-link', type: 'button', title: t('aboutCopyTitle'), onclick: (event) => copyAboutPage(page, event.currentTarget) },
+    page,
+    icon('copy', 12),
+  );
+}
+
+// Rückmeldung am Ende des Absatzes, verschwindet nach ein paar Sekunden.
+async function copyAboutPage(page, link) {
+  const copied = await copyText(page);
+  const box = link.closest('p, li') || link.parentElement;
+  let note = box.querySelector('.copy-note');
+  if (!note) {
+    note = el('span', { class: 'copy-note', role: 'status' });
+    box.append(note);
+  }
+  note.textContent = t(copied ? 'aboutCopied' : 'aboutCopyFailed');
+  note.classList.toggle('failed', !copied);
+  clearTimeout(noteTimers.get(note));
+  noteTimers.set(note, setTimeout(() => note.remove(), 4000));
+}
+
 // --- Berechtigungen, Tastenkürzel, Navigation --------------------------------------------------------
 
 async function refreshPermissions() {
@@ -605,6 +657,7 @@ function bindNav() {
 
 async function init() {
   localizePage();
+  linkAboutPages(document.querySelector('.content'), aboutLink);
   settings = await loadSettings();
   bindSettings();
   bindAddRule();
