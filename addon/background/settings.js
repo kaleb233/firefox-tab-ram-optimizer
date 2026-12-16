@@ -13,11 +13,12 @@ export const DEFAULT_SETTINGS = Object.freeze({
   exceptAudible: true,
   exceptSharing: true,
   exceptDirty: true,
-  // Was schläft ein: 'all' = alle Tabs außer der Ausnahmeliste (siteRules),
-  // 'listed' = nur Tabs von Seiten auf der Einschlussliste (includeRules)
-  sleepMode: 'all',
+  // Was schläft ein: 'listed' = nur Tabs von Seiten auf der Einschlussliste (includeRules; Standard, greift
+  // weniger ein), 'all' = alle Tabs außer der Ausnahmeliste (siteRules)
+  sleepMode: 'listed',
   siteRules: [],
-  includeRules: [],
+  // Neu installiert steht youtube.com auf der Einschlussliste.
+  includeRules: Object.freeze([Object.freeze({ domain: 'youtube.com', mode: 'default' })]),
   actionClick: 'overview',
   overviewAllWindows: false,
   // Markierung geschützter Tabs
@@ -98,9 +99,13 @@ export function normalizeIncludeRules(list) {
   return normalizeRuleList(list, 'default');
 }
 
+const SLEEP_MODES = ['listed', 'all'];
+
 // Liefert immer vollständige, gültige Einstellungen – auch aus alten oder kaputten Daten.
 export function normalizeSettings(raw) {
-  const src = raw && typeof raw === 'object' ? raw : {};
+  // stored: es gibt gespeicherte Einstellungen. Sonst (frisch installiert) gelten die Standardwerte.
+  const stored = raw !== null && typeof raw === 'object';
+  const src = stored ? raw : {};
   const out = { ...DEFAULT_SETTINGS, siteRules: [], includeRules: [] };
   out.timeoutMin =
     Number(src.timeoutMin) === 0
@@ -115,9 +120,11 @@ export function normalizeSettings(raw) {
   // Bis Version 1 war "toggle" der Standard; auf Wunsch öffnet der Klick jetzt die Übersicht.
   const fromVersion = Number(src.version) || 0;
   out.actionClick = fromVersion >= 2 && src.actionClick === 'toggle' ? 'toggle' : 'overview';
-  out.sleepMode = src.sleepMode === 'listed' ? 'listed' : 'all';
+  // Gespeichert, aber ohne Modus: Einstellungen aus der Zeit vor den zwei Modi – die behalten „Alle Tabs“
+  // und eine leere Einschlussliste, statt still auf „Nur Einschlussliste“ umzuspringen.
+  out.sleepMode = SLEEP_MODES.includes(src.sleepMode) ? src.sleepMode : stored ? 'all' : DEFAULT_SETTINGS.sleepMode;
   out.siteRules = normalizeRules(src.siteRules);
-  out.includeRules = normalizeIncludeRules(src.includeRules);
+  out.includeRules = normalizeIncludeRules(stored ? src.includeRules : DEFAULT_SETTINGS.includeRules);
   out.markColor = /^#[0-9a-f]{6}$/i.test(String(src.markColor ?? '')) ? src.markColor.toLowerCase() : DEFAULT_SETTINGS.markColor;
   return out;
 }

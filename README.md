@@ -13,13 +13,14 @@ Arbeitsspeicher frei, bleiben in der Tableiste und laden beim Anklicken neu (tec
 - Bleiben immer aktiv: sichtbarer Tab je Fenster (auch in geteilter Ansicht), ladende Tabs und –
   einzeln abschaltbar – Tabs mit ungespeicherten Eingaben, Kamera/Mikrofon/Bildschirmfreigabe, Ton, angepinnte Tabs
 - Zwei Modi (Einstellungen → Schlafen legen → „Was schläft ein?“):
-  - **Alle Tabs – außer der Ausnahmeliste** (Standard): Ausnahmeliste mit „immer aktiv halten“ oder eigenem
-    Zeitlimit, gilt für Domain und Subdomains (ein führendes „www.“ fällt beim Eintragen und beim CSV-Import weg)
-  - **Nur Tabs von der Einschlussliste**: nur diese Seiten schlafen ein (Standardzeit oder eigenes Zeitlimit),
-    alle anderen bleiben aktiv. „Andere Tabs schlafen legen“ betrifft dann nur Tabs von der Liste; der
-    Mond-Knopf in der Übersicht fragt bei Tabs außerhalb der Liste nach.
-  - Beide Listen bleiben beim Umschalten erhalten. Schnellschalter in Übersicht und Tab-Rechtsklick je Modus:
-    „immer aktiv halten“ bzw. „schlafen legen lassen“.
+  - **Nur Tabs von der Einschlussliste** (Standard, greift am wenigsten ein): nur diese Seiten schlafen ein
+    (Standardzeit oder eigenes Zeitlimit), alle anderen bleiben aktiv. Neu installiert steht youtube.com auf der
+    Liste. „Andere Tabs schlafen legen“ betrifft dann nur Tabs von der Liste; der Mond-Knopf in der Übersicht
+    fragt bei Tabs außerhalb der Liste nach.
+  - **Alle Tabs – außer der Ausnahmeliste**: Ausnahmeliste mit „immer aktiv halten“ oder eigenem Zeitlimit
+  - Beide Listen gelten für Domain und Subdomains (ein führendes „www.“ fällt beim Eintragen und beim CSV-Import
+    weg) und bleiben beim Umschalten erhalten. Wer schon Einstellungen gespeichert hat, behält seinen Modus.
+    Schnellschalter in Übersicht und Tab-Rechtsklick je Modus: „immer aktiv halten“ bzw. „schlafen legen lassen“.
   - CSV-Export und -Import je Liste (Knöpfe oben rechts in der Karte): Semikolon als Trennzeichen, UTF-8 mit BOM,
     Spalten Domain;Verhalten;Minuten – öffnet per Doppelklick in Excel. Der Import liest auch Excels
     „CSV (Trennzeichen-getrennt)“ (Windows-Zeichensatz), Komma oder Tab und eine reine Domain-Spalte; ungültige
@@ -55,7 +56,9 @@ Arbeitsspeicher frei, bleiben in der Tableiste und laden beim Anklicken neu (tec
 - Neustart-Erinnerung nach X Tagen Laufzeit (standardmäßig aus)
 
 Ein reines Addon kann den Arbeitsspeicher nicht messen (Firefox bietet Erweiterungen dafür keine
-Schnittstelle). Statt einer Speicherschwelle begrenzt deshalb die Höchstzahl aktiver Tabs den Verbrauch.
+Schnittstelle). Statt einer Speicherschwelle begrenzt deshalb die Höchstzahl aktiver Tabs den Verbrauch. Wie viel
+jeder Tab braucht, zeigt about:processes. Die Einstellungen nennen die Seite als Kopier-Link: Firefox lässt Addons
+about:-Seiten wie diese oder about:addons nicht öffnen, ein Klick kopiert deshalb die Adresse.
 
 Deutsch und Englisch.
 

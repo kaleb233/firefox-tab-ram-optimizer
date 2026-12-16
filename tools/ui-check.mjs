@@ -65,6 +65,11 @@ async function waitFor(fn, what, timeout = 6000) {
   throw new Error(`Zeitüberschreitung: ${what} (${last && last.message ? last.message : JSON.stringify(last)})`);
 }
 const settingsNow = () => ext(`return (await browser.storage.local.get('settings')).settings;`);
+// Text in der Zwischenablage (über Firefox selbst; Addon-Seiten dürfen sie ohne Berechtigung nicht lesen)
+const clipboardText = () => chrome(`const trans = Cc['@mozilla.org/widget/transferable;1'].createInstance(Ci.nsITransferable);
+  trans.init(null); trans.addDataFlavor('text/plain');
+  Services.clipboard.getData(trans, Services.clipboard.kGlobalClipboard, window.browsingContext.currentWindowContext);
+  const data = {}; trans.getTransferData('text/plain', data); return data.value.QueryInterface(Ci.nsISupportsString).data;`).catch((e) => `Fehler: ${e.message}`);
 const setValue = (selector, value, events = ['input', 'change']) => dom(
   `const el = document.querySelector(arguments[0]); el.value = arguments[1]; for (const e of arguments[2]) el.dispatchEvent(new Event(e, { bubbles: true }));`, selector, value, events);
 
@@ -93,6 +98,26 @@ try {
   await waitFor(() => dom(`return document.querySelectorAll('select#timeout-preset option').length > 0`), 'Optionen geladen');
   check('Sprache: deutsche Texte', (await dom(`return document.querySelector('h1').textContent`)) === 'Einstellungen');
   check('Zugriff auf Webseiten erteilt (Selenium-Installation)', (await dom(`return document.getElementById('access-status').textContent`)).includes('erteilt'));
+  check('Neu installiert: Modus „Nur Tabs von der Einschlussliste“ mit youtube.com ist voreingestellt',
+    (await dom(`return document.querySelector('input[name=sleepMode][value=listed]').checked && !document.getElementById('include').hidden
+      && document.getElementById('sites').hidden && [...document.querySelectorAll('#inc-rules .rule')].map((li) => li.dataset.domain).join() === 'youtube.com'`)) === true);
+
+  // about:-Seiten: Firefox lässt Addons sie nicht öffnen – deshalb Kopier-Links statt echter Links
+  check('Zugriff-Karte: about:addons und about:processes als Kopier-Links',
+    (await dom(`return [...document.querySelectorAll('#access .about-link')].map((b) => b.textContent).join()`)) === 'about:addons,about:processes');
+  const refused = await ext(`try { const tab = await browser.tabs.create({ url: 'about:processes', active: false }); await browser.tabs.remove(tab.id); return 'geöffnet'; } catch (e) { return String(e && e.message); }`);
+  check('Firefox verweigert Addons das Öffnen von about:processes (sonst ginge ein echter Link)', /Illegal URL/.test(refused), refused);
+  await (await driver.findElement({ css: '#memory-hint .about-link' })).click(); // echter Klick: Kopieren braucht eine Nutzergeste
+  await waitFor(() => dom(`return document.querySelector('#memory-hint .copy-note')?.textContent`), 'Rückmeldung nach dem Kopieren');
+  check('Klick auf about:processes kopiert und sagt, wohin damit',
+    (await dom(`return document.querySelector('#memory-hint .copy-note').textContent`)) === 'Kopiert – in die Adresszeile einfügen.');
+  check('Zwischenablage enthält about:processes', (await clipboardText()) === 'about:processes', await clipboardText());
+  await waitFor(() => dom(`return !document.querySelector('#memory-hint .copy-note')`), 'Rückmeldung verschwindet', 6000);
+  check('Rückmeldung verschwindet nach ein paar Sekunden', true);
+
+  // Die folgenden Prüfungen laufen im Modus „Alle Tabs“ (Ausnahmeliste); die Einschlussliste kommt weiter unten.
+  await dom(`document.querySelector('input[name=sleepMode][value=all]').click()`);
+  await waitFor(async () => (await settingsNow())?.sleepMode === 'all', 'Modus „Alle Tabs“');
 
   await setValue('#timeout-preset', '60', ['change']);
   await waitFor(async () => (await settingsNow()).timeoutMin === 60, 'timeoutMin = 60');
@@ -178,7 +203,7 @@ try {
   check('Regel löschen', (await dom(`return document.querySelectorAll('#rules .rule').length`)) === 0);
 
   // Modus: alle Tabs außer der Ausnahmeliste / nur Tabs von der Einschlussliste
-  check('Modus „Alle Tabs – außer der Ausnahmeliste“ ist voreingestellt, Ausnahmeliste sichtbar',
+  check('Modus „Alle Tabs – außer der Ausnahmeliste“: Ausnahmeliste sichtbar, Einschlussliste nicht',
     (await dom(`return document.querySelector('input[name=sleepMode][value=all]').checked && !document.getElementById('sites').hidden && document.getElementById('include').hidden`)) === true);
   await setValue('#add-domain', 'mail.beispiel.de', ['input']);
   await dom(`document.getElementById('rule-add').requestSubmit()`);
@@ -188,6 +213,10 @@ try {
   await waitFor(() => dom(`return !document.getElementById('include').hidden`), 'Einschlussliste sichtbar');
   check('Modus „Nur Einschlussliste“: Einschlussliste statt Ausnahmeliste, auch in der Navigation',
     (await dom(`return document.getElementById('sites').hidden && !document.querySelector('.nav a[href="#include"]').hidden && document.querySelector('.nav a[href="#sites"]').hidden`)) === true);
+  check('Voreingestellter Eintrag youtube.com mit Standardzeit ist beim Umschalten erhalten geblieben',
+    JSON.stringify((await settingsNow()).includeRules) === JSON.stringify([{ domain: 'youtube.com', mode: 'default' }]), JSON.stringify((await settingsNow()).includeRules));
+  await dom(`document.querySelector('#inc-rules .rule [data-role=delete]').click()`);
+  await waitFor(async () => (await settingsNow()).includeRules.length === 0, 'voreingestellten Eintrag gelöscht');
   check('Leere Einschlussliste sagt, dass dann nichts von selbst einschläft', (await dom(`return !document.getElementById('inc-rules-empty').hidden`)) === true);
   await setValue('#inc-add-domain', 'https://www.YouTube.com/watch?v=1', ['input']);
   await dom(`document.getElementById('inc-rule-add').requestSubmit()`);

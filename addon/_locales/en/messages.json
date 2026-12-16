@@ -316,6 +316,18 @@
   "accessRevokeHint": {
     "message": "You can revoke access at any time in about:addons."
   },
+  "memoryHint": {
+    "message": "You can see how much memory each tab is using right now in about:processes."
+  },
+  "aboutCopyTitle": {
+    "message": "Copy the address – Firefox doesn't let add-ons open this page themselves"
+  },
+  "aboutCopied": {
+    "message": "Copied – paste it into the address bar."
+  },
+  "aboutCopyFailed": {
+    "message": "Couldn't copy – please type it into the address bar."
+  },
   "accessAllow": {
     "message": "Allow access"
   },

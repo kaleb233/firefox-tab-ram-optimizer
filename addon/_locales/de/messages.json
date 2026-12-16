@@ -316,6 +316,18 @@
   "accessRevokeHint": {
     "message": "Du kannst den Zugriff jederzeit unter about:addons zurücknehmen."
   },
+  "memoryHint": {
+    "message": "Wie viel Arbeitsspeicher jeder Tab gerade braucht, siehst du unter about:processes."
+  },
+  "aboutCopyTitle": {
+    "message": "Adresse kopieren – Firefox lässt Addons diese Seite nicht selbst öffnen"
+  },
+  "aboutCopied": {
+    "message": "Kopiert – in die Adresszeile einfügen."
+  },
+  "aboutCopyFailed": {
+    "message": "Kopieren ging nicht – bitte selbst in die Adresszeile tippen."
+  },
   "accessAllow": {
     "message": "Zugriff erlauben"
   },

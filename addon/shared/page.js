@@ -56,6 +56,10 @@ const ICONS = {
   pause: [['path', { d: 'M5.5 3.2v9.6M10.5 3.2v9.6' }]],
   play: [['path', { d: 'M5 3.3v9.4L12.6 8z', fill: 'currentColor' }]],
   trash: [['path', { d: 'M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.5 8.5h6l.5-8.5M7 7v4M9 7v4' }]],
+  copy: [
+    ['rect', { x: 5.5, y: 5.5, width: 8, height: 8, rx: 1.5 }],
+    ['path', { d: 'M10.5 5.5V4A1.5 1.5 0 0 0 9 2.5H4A1.5 1.5 0 0 0 2.5 4v5A1.5 1.5 0 0 0 4 10.5h1.5' }],
+  ],
 };
 
 // Symbole mit eigenem Raster: viewBox und Strichstärke (sonst 16er-Raster, Strich 1,4)
